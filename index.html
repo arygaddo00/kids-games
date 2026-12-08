@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff6e5">
 <meta name="description" content="광고 없이 아이들이 안심하고 즐기는 무료 웹게임">
-<title>놀이터 게임 - 광고 없는 무료 게임</title>
+<title>민이와 윤이의 놀이터 - 광고 없는 무료 게임</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -17,9 +17,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun 
 .safe{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 body{background:#fff6e5;color:#2b2a33}
 .wrap{max-width:720px;margin:0 auto}
-h1{font-size:30px;line-height:1.25;margin:8px 0 4px;font-weight:900;letter-spacing:-.5px}
-h1 span{color:#ff6b3d}
-.lead{font-size:17px;margin:0 0 20px;color:#5a5866}
+body{background:#fff6e5 radial-gradient(#ffd98a 1.5px,transparent 1.6px) 0 0/22px 22px}
+.hero{position:relative;display:flex;align-items:flex-end;gap:8px;margin:0 0 18px;padding:22px 18px 0;min-height:250px;border-radius:28px;background:linear-gradient(160deg,#ffe08a,#ffb36b 55%,#ff8f8f);overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.08)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:#c9844a;border-top:4px solid #b06f3a}
+.hero-text{flex:1;align-self:center;padding:0 0 40px;position:relative;z-index:1}
+h1{font-size:34px;line-height:1.15;margin:0 0 10px;font-weight:900;letter-spacing:-1px;color:#fff;text-shadow:0 3px 0 rgba(150,60,20,.35)}
+h1 small{display:block;font-size:20px;letter-spacing:0;margin:0 0 2px;color:#7a3410;text-shadow:none}
+.bubble{display:inline-block;position:relative;background:#fff;color:#2b2a33;font-size:16px;font-weight:800;padding:9px 14px;border-radius:16px}
+.bubble::after{content:"";position:absolute;right:-8px;bottom:12px;border:8px solid transparent;border-left-color:#fff;border-right:0}
+.chars{position:relative;z-index:1;display:block;height:230px;width:auto;margin:0 -4px 18px 0;filter:drop-shadow(0 6px 4px rgba(90,40,10,.3))}
+.lead{font-size:17px;margin:0 0 16px;color:#5a5866}
+@media (min-width:640px){.hero{min-height:330px;padding:28px 40px 0}.chars{height:310px}h1{font-size:48px}h1 small{font-size:24px}.bubble{font-size:18px}}
+@media (max-width:400px){h1{font-size:28px}h1 small{font-size:17px}.chars{height:200px}.hero{min-height:220px;padding:18px 12px 0}.bubble{font-size:14px}}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .card{display:flex;align-items:center;gap:16px;padding:18px;background:#fff;border-radius:22px;text-decoration:none;color:inherit;border:3px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.08);transition:transform .1s}
 .card:active{transform:translateY(3px);box-shadow:none}
@@ -33,7 +42,10 @@ h1 span{color:#ff6b3d}
 </head>
 <body>
 <div class="safe"><div class="wrap">
-<h1>🎈 <span>놀이터 게임</span></h1>
+<div class="hero">
+<div class="hero-text"><h1><small>민이와 윤이의</small>놀이터</h1><span class="bubble">우리랑 같이 놀자!</span></div>
+<img class="chars" src="chars.webp" alt="민이와 윤이" width="313" height="640">
+</div>
 <p class="lead">광고 없이 마음껏 놀 수 있는 게임 모음이에요. 하고 싶은 게임을 눌러 보세요!</p>
 <div class="list">
 <a class="card" href="block.html"><svg style="background:#ff8a3d22" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="24" height="24" rx="5" fill="#ff8a3d"/><rect x="34" y="6" width="24" height="24" rx="5" fill="#ffd23d"/><rect x="6" y="34" width="24" height="24" rx="5" fill="#3dc8ff"/><rect x="34" y="34" width="24" height="24" rx="5" fill="#7ad66b"/></svg><span><b>톡톡 블록</b><small>블록을 끌어 놓아 줄을 채우면 펑!</small></span></a>

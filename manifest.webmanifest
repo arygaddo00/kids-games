@@ -1,6 +1,6 @@
 {
- "name": "놀이터 게임",
- "short_name": "놀이터 게임",
+ "name": "민이와 윤이의 놀이터",
+ "short_name": "민이윤이 놀이터",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

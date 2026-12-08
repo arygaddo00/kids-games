@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3e6cc">
+<meta name="description" content="광고 없이 아이들이 안심하고 즐기는 무료 웹게임">
+<title>오목 - 민이와 윤이의 놀이터</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.safe{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body{background:#f3e6cc;color:#3a2a14;min-height:100vh}
+.top{display:flex;align-items:center;gap:10px;max-width:460px;margin:0 auto 12px}
+.back{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;background:#ffcc4d;color:#2b2000;font-size:17px;font-weight:800;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.back:active{transform:translateY(2px);box-shadow:none}
+.top h1{font-size:20px;margin:0;font-weight:900}
+.mini{margin-left:auto;height:64px;width:auto;margin-bottom:-6px}
+</style>
+</head>
+<body>
+<div class="safe">
+<div class="top"><a class="back" href="./">← 놀이터</a><h1>오목</h1><img class="mini" src="chars-small.webp" alt="" width="55" height="112"></div>
+<div id="ttm-game"></div>
+<script>
+(function () {
+  var LB_URL = ''; // 아이용: 공개 기록판·이름 입력 끔 // 기록판 없음
+  var root = document.getElementById('ttm-game');
+  if (!root) return;
+
+  var N = 15;                      // 15 x 15 바둑판
+  var BLACK = 1, WHITE = 2;
+
+  var css = '#ttm-game{position:relative;max-width:440px;margin:0 auto;user-select:none;-webkit-user-select:none;color:#3a2a14}'
+    + '#ttm-game .ttm-bar{display:flex;gap:8px;align-items:stretch;margin:0 0 10px;flex-wrap:wrap}'
+    + '#ttm-game .ttm-btn{flex:1;min-height:48px;border:0;border-radius:14px;padding:0 10px;font-size:16px;font-weight:800;background:#ffcc4d;color:#2b2000;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer;font-family:inherit}'
+    + '#ttm-game .ttm-btn:active{transform:translateY(2px);box-shadow:none}'
+    + '#ttm-game .ttm-btn.on{background:#3a2a14;color:#fff}'
+    + '#ttm-game .ttm-status{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#fff;font-size:17px;font-weight:800;text-align:center;color:#3a2a14;box-shadow:0 3px 0 rgba(0,0,0,.08)}'
+    + '#ttm-game canvas{display:block;width:100%;border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.12);touch-action:none}'
+    + '#ttm-game .ttm-tip{margin:10px 0 0;font-size:14px;line-height:1.6;text-align:center;color:#5a4a30}';
+
+  root.innerHTML = '<style>' + css + '</style>'
+    + '<div class="ttm-bar">'
+    + '<button class="ttm-btn" data-k="m2">둘이서</button>'
+    + '<button class="ttm-btn" data-k="mai">컴퓨터와</button>'
+    + '<button class="ttm-btn" data-k="undo">한 수 무르기</button>'
+    + '<button class="ttm-btn" data-k="restart">새로 두기</button>'
+    + '</div>'
+    + '<p class="ttm-status" data-k="status"></p>'
+    + '<canvas data-k="cv"></canvas>'
+    + '<p class="ttm-tip">손가락을 대면 위쪽에 놓을 자리가 보여요. 원하는 곳에서 손을 떼면 놓여요. 가로·세로·대각선으로 5개를 먼저 이으면 이겨요.</p>';
+
+  function $(k) { return root.querySelector('[data-k="' + k + '"]'); }
+  var cv = $('cv'), ctx = cv.getContext('2d');
+
+  // ---- 소리 ----
+  var SND = (function () {
+    var KEY = 'ttm-snd', on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+    function audio() {
+      if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
+      if (ac && ac.state === 'suspended') ac.resume();
+      return ac;
+    }
+    function tone(f, dur, vol, delay) {
+      var a = audio(); if (!a) return;
+      var t = a.currentTime + (delay || 0);
+      [f, f * 2].forEach(function (ff, i) {
+        var o = a.createOscillator(), g = a.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(ff, t);
+        g.gain.setValueAtTime(vol * (i ? 0.35 : 1), t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      });
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} return on; },
+      unlock: function () { if (on) audio(); },
+      place: function () { if (on) tone(330, 0.12, 0.25); },
+      win: function () { if (on) { tone(523, 0.2, 0.3); tone(659, 0.2, 0.3, 0.15); tone(784, 0.3, 0.3, 0.3); } }
+    };
+  })();
+  ['pointerdown', 'touchend', 'click'].forEach(function (ev) { root.addEventListener(ev, SND.unlock, true); });
+
+  // ---- 상태 ----
+  var W = 0, cs = 0;               // 칸 크기
+  var board, turn, mode, history, winner, winLine, last, ghost = null, drag = false;
+  var aiMode = false;              // true면 사람은 흑, 컴퓨터는 백
+  try { mode = localStorage.getItem('ttm-mode') || 'm2'; } catch (e) { mode = 'm2'; }
+
+  function newBoard() {
+    var b = [];
+    for (var r = 0; r < N; r++) { var row = []; for (var c = 0; c < N; c++) row.push(0); b.push(row); }
+    return b;
+  }
+  function reset() {
+    board = newBoard(); turn = BLACK; history = []; winner = 0; winLine = null; last = null; ghost = null;
+    updateUI();
+    if (aiMode && turn === WHITE) aiMove();
+  }
+
+  // ---- 크기 ----
+  function resize() {
+    W = Math.min(root.clientWidth || 360, 440);
+    cs = W / (N + 1);
+    var dpr = window.devicePixelRatio || 1;
+    cv.style.height = W + 'px';
+    cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function pos(r, c) { return { x: cs * (c + 1), y: cs * (r + 1) }; }
+
+  // ---- 판정 ----
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  function inside(r, c) { return r >= 0 && c >= 0 && r < N && c < N; }
+  function countLine(r, c, dr, dc, color) {
+    var cells = [[r, c]];
+    var rr = r + dr, cc = c + dc;
+    while (inside(rr, cc) && board[rr][cc] === color) { cells.push([rr, cc]); rr += dr; cc += dc; }
+    rr = r - dr; cc = c - dc;
+    while (inside(rr, cc) && board[rr][cc] === color) { cells.unshift([rr, cc]); rr -= dr; cc -= dc; }
+    return cells;
+  }
+  function checkWin(r, c) {
+    var color = board[r][c];
+    for (var i = 0; i < DIRS.length; i++) {
+      var cells = countLine(r, c, DIRS[i][0], DIRS[i][1], color);
+      if (cells.length >= 5) return cells;
+    }
+    return null;
+  }
+
+  // 한 칸에 색을 놓았을 때의 가치(연속 개수와 열린 끝 수로 계산)
+  function value(r, c, color) {
+    var total = 0;
+    for (var i = 0; i < DIRS.length; i++) {
+      var dr = DIRS[i][0], dc = DIRS[i][1], n = 1, openA = false, openB = false, rr, cc;
+      rr = r + dr; cc = c + dc;
+      while (inside(rr, cc) && board[rr][cc] === color) { n++; rr += dr; cc += dc; }
+      if (inside(rr, cc) && board[rr][cc] === 0) openA = true;
+      rr = r - dr; cc = c - dc;
+      while (inside(rr, cc) && board[rr][cc] === color) { n++; rr -= dr; cc -= dc; }
+      if (inside(rr, cc) && board[rr][cc] === 0) openB = true;
+      var both = openA && openB, one = openA || openB;
+      if (n >= 5) total += 1000000;
+      else if (n === 4) total += both ? 100000 : (one ? 10000 : 0);
+      else if (n === 3) total += both ? 5000 : (one ? 500 : 0);
+      else if (n === 2) total += both ? 500 : (one ? 50 : 0);
+      else total += both ? 10 : 0;
+    }
+    return total;
+  }
+
+  function aiMove() {
+    if (winner) return;
+    var best = -1, br = -1, bc = -1, any = false;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      if (board[r][c] !== 0) continue;
+      var near = false;
+      for (var dr = -2; dr <= 2 && !near; dr++) for (var dc = -2; dc <= 2; dc++) {
+        if (inside(r + dr, c + dc) && board[r + dr][c + dc] !== 0) { near = true; break; }
+      }
+      if (near) any = true;
+      if (!near && !(board[7][7] === 0 && r === 7 && c === 7)) continue;
+      var s = value(r, c, WHITE) + value(r, c, BLACK) * 0.9 + Math.random() * 2;   // 공격과 방어를 함께 본다
+      if (s > best) { best = s; br = r; bc = c; }
+    }
+    if (!any) { br = 7; bc = 7; }
+    if (br >= 0) setTimeout(function () { if (!winner && turn === WHITE) place(br, bc); }, 350);
+  }
+
+  function place(r, c) {
+    if (winner || board[r][c] !== 0) return false;
+    var color = turn;
+    board[r][c] = color;
+    history.push([r, c, color]);
+    last = [r, c];
+    SND.place();
+    var line = checkWin(r, c);
+    if (line) { winner = color; winLine = line; SND.win(); }
+    else turn = color === BLACK ? WHITE : BLACK;
+    updateUI();
+    if (!winner && aiMode && turn === WHITE) aiMove();
+    return true;
+  }
+
+  // ---- 조작 ----
+  function cellAt(clientX, clientY, offsetUp) {
+    var rect = cv.getBoundingClientRect();
+    var x = (clientX - rect.left) * (W / rect.width);
+    var y = (clientY - rect.top) * (W / rect.height) - (offsetUp || 0);
+    var c = Math.round(x / cs - 1), r = Math.round(y / cs - 1);
+    if (!inside(r, c)) return null;
+    return [r, c];
+  }
+  cv.addEventListener('pointerdown', function (ev) {
+    if (winner || (aiMode && turn === WHITE)) return;
+    drag = true;
+    ghost = cellAt(ev.clientX, ev.clientY, cs * 2.2);   // 손가락 위쪽에 미리보기
+    if (cv.setPointerCapture) cv.setPointerCapture(ev.pointerId);
+    draw();
+  });
+  cv.addEventListener('pointermove', function (ev) {
+    if (!drag) return;
+    ghost = cellAt(ev.clientX, ev.clientY, cs * 2.2) || ghost;
+    draw();
+  });
+  function endDrag(ev) {
+    if (!drag) return;
+    drag = false;
+    var g = ghost; ghost = null;
+    if (g && !winner) place(g[0], g[1]); else draw();
+  }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', function () { drag = false; ghost = null; draw(); });
+
+  $('m2').addEventListener('click', function () { setMode(false); });
+  $('mai').addEventListener('click', function () { setMode(true); });
+  $('undo').addEventListener('click', undo);
+  $('restart').addEventListener('click', function () {
+    if (!history.length || winner || window.confirm('지금 판을 버리고 새로 둘까요?')) reset();
+  });
+
+  function setMode(ai) {
+    aiMode = ai; mode = ai ? 'mai' : 'm2';
+    try { localStorage.setItem('ttm-mode', mode); } catch (e) {}
+    reset();
+  }
+  function undo() {
+    if (!history.length) return;
+    if (winner) { // 끝난 판은 마지막 수만 되돌린다
+      var lw = history.pop(); board[lw[0]][lw[1]] = 0; winner = 0; winLine = null; turn = lw[2];
+    } else {
+      var n = (aiMode && history.length >= 2) ? 2 : 1;   // 컴퓨터 모드는 내 수와 컴퓨터 수를 함께 되돌림
+      for (var i = 0; i < n && history.length; i++) { var h = history.pop(); board[h[0]][h[1]] = 0; turn = h[2]; }
+    }
+    last = history.length ? [history[history.length - 1][0], history[history.length - 1][1]] : null;
+    updateUI();
+  }
+
+  // ---- 화면 ----
+  function updateUI() {
+    $('m2').classList.toggle('on', !aiMode);
+    $('mai').classList.toggle('on', aiMode);
+    var st;
+    if (winner) st = (winner === BLACK ? '흑' : '백') + ' 승리! 🎉' + (aiMode ? (winner === BLACK ? ' 내가 이겼어요' : ' 컴퓨터가 이겼어요') : '');
+    else if (aiMode) st = turn === BLACK ? '내 차례 (흑)' : '컴퓨터가 두는 중…';
+    else st = (turn === BLACK ? '흑' : '백') + ' 차례';
+    $('status').textContent = st;
+    draw();
+  }
+
+  function drawStone(x, y, color, alpha) {
+    var rad = cs * 0.46;
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.beginPath(); ctx.arc(x + cs * 0.04, y + cs * 0.06, rad, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();
+    var g = ctx.createRadialGradient(x - rad * 0.35, y - rad * 0.35, rad * 0.1, x, y, rad);
+    if (color === BLACK) { g.addColorStop(0, '#666'); g.addColorStop(1, '#000'); }
+    else { g.addColorStop(0, '#fff'); g.addColorStop(1, '#cfcfcf'); }
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    if (!ctx || !board) return;
+    ctx.clearRect(0, 0, W, W);
+    ctx.fillStyle = '#e8c27a';
+    ctx.fillRect(0, 0, W, W);
+    // 격자
+    ctx.strokeStyle = '#3a2a14'; ctx.lineWidth = 1;
+    for (var i = 0; i < N; i++) {
+      var a = pos(0, i), b = pos(N - 1, i);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      a = pos(i, 0); b = pos(i, N - 1);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    // 화점
+    [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]].forEach(function (p) {
+      var q = pos(p[0], p[1]);
+      ctx.beginPath(); ctx.arc(q.x, q.y, cs * 0.12, 0, Math.PI * 2);
+      ctx.fillStyle = '#3a2a14'; ctx.fill();
+    });
+    // 돌
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      if (!board[r][c]) continue;
+      var p = pos(r, c);
+      drawStone(p.x, p.y, board[r][c]);
+    }
+    // 마지막 수 표시
+    if (last && board[last[0]][last[1]]) {
+      var lp = pos(last[0], last[1]);
+      ctx.beginPath(); ctx.arc(lp.x, lp.y, cs * 0.12, 0, Math.PI * 2);
+      ctx.fillStyle = '#e53935'; ctx.fill();
+    }
+    // 이긴 줄 강조
+    if (winLine) {
+      ctx.strokeStyle = '#e53935'; ctx.lineWidth = 3;
+      var s0 = pos(winLine[0][0], winLine[0][1]), s1 = pos(winLine[winLine.length - 1][0], winLine[winLine.length - 1][1]);
+      ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
+    }
+    // 미리보기(손가락 위쪽)
+    if (ghost && !winner && board[ghost[0]][ghost[1]] === 0 && drag) {
+      var gp = pos(ghost[0], ghost[1]);
+      drawStone(gp.x, gp.y, turn, 0.55);
+    }
+  }
+
+  resize();
+  reset();
+  window.addEventListener('resize', function () { resize(); draw(); });
+  root.setAttribute('data-ready', '1');
+  if (mode === 'mai') setMode(true);
+})();
+</script>
+</div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>

@@ -33,7 +33,8 @@ body{background:#f3e6cc;color:#3a2a14;min-height:100vh}
   var root = document.getElementById('ttm-game');
   if (!root) return;
 
-  var N = 15;                      // 15 x 15 바둑판
+  var N = 13;                      // 13 x 13 바둑판 (돌을 크게 보이도록 15에서 줄임)
+  var MID = Math.floor(N / 2);
   var BLACK = 1, WHITE = 2;
 
   var css = '#ttm-game{position:relative;max-width:440px;margin:0 auto;user-select:none;-webkit-user-select:none;color:#3a2a14}'
@@ -170,11 +171,11 @@ body{background:#f3e6cc;color:#3a2a14;min-height:100vh}
         if (inside(r + dr, c + dc) && board[r + dr][c + dc] !== 0) { near = true; break; }
       }
       if (near) any = true;
-      if (!near && !(board[7][7] === 0 && r === 7 && c === 7)) continue;
+      if (!near && !(board[MID][MID] === 0 && r === MID && c === MID)) continue;
       var s = value(r, c, WHITE) + value(r, c, BLACK) * 0.9 + Math.random() * 2;   // 공격과 방어를 함께 본다
       if (s > best) { best = s; br = r; bc = c; }
     }
-    if (!any) { br = 7; bc = 7; }
+    if (!any) { br = MID; bc = MID; }
     if (br >= 0) setTimeout(function () { if (!winner && turn === WHITE) place(br, bc); }, 350);
   }
 
@@ -287,7 +288,7 @@ body{background:#f3e6cc;color:#3a2a14;min-height:100vh}
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
     // 화점
-    [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]].forEach(function (p) {
+    [[3, 3], [3, 9], [6, 6], [9, 3], [9, 9]].forEach(function (p) {
       var q = pos(p[0], p[1]);
       ctx.beginPath(); ctx.arc(q.x, q.y, cs * 0.12, 0, Math.PI * 2);
       ctx.fillStyle = '#3a2a14'; ctx.fill();

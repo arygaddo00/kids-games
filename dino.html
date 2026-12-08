@@ -34,11 +34,10 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   if (!root) return;
 
   // ---- 그림 (1은 검정 픽셀) ----
-  var DINO_A = ["........####", "........####", "........#.##", "........####", "........###.", "#.....######", "##...#######", "###.########", "###########.", "...#####....", "...#.#......", "...#........"];
-  var DINO_B = ["........####", "........####", "........#.##", "........####", "........###.", "#.....######", "##...#######", "###.########", "###########.", "...#####....", "....#.#.....", "....#......."];
-  var MUSH = ["..######..", ".########.", "##.####.##", "##.####.##", "##########", "...####...", "...####...", "...####...", "..######.."];
+  var DINO_A = ["..........#######...", ".........#########..", ".........##.########", ".........#########..", ".........##########.", "........########....", ".......#######......", "..#############.....", ".###############....", "#################...", "###############.....", "..#############.....", "....####...####.....", "....####...####.....", "...#####...#####...."];
+  var DINO_B = ["..........#######...", ".........#########..", ".........##.########", ".........#########..", ".........##########.", "........########....", ".......#######......", "..#############.....", ".###############....", "#################...", "###############.....", "..#############.....", "......##...####.....", "....#####...####....", "...#####...#####...."];
 
-  var css = '#ttr-game{position:relative;max-width:440px;margin:0 auto;user-select:none;-webkit-user-select:none;color:#222}'
+    var css = '#ttr-game{position:relative;max-width:440px;margin:0 auto;user-select:none;-webkit-user-select:none;color:#222}'
     + '#ttr-game .ttr-hud{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}'
     + '#ttr-game .ttr-box{flex:1;background:#fff;border:3px solid #222;border-radius:10px;padding:4px 10px}'
     + '#ttr-game .ttr-label{display:block;font-size:12px;color:#444;font-weight:700}'
@@ -63,7 +62,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     + '<div class="ttr-stage"><canvas data-k="cv"></canvas>'
     + '<div class="ttr-over" data-k="over"><p>부딪혔어요!</p><small data-k="overScore"></small><button class="ttr-btn" data-k="again">다시 하기</button></div>'
     + '</div>'
-    + '<p class="ttr-tip">화면을 누르면 점프해요. 누르고 있으면 더 높이 뛰어요. 버섯을 먹으면 커지고, 커진 상태에서 부딪히면 작아져요. 작을 때 부딪히거나 땅 구멍에 빠지면 끝!</p>';
+    + '<p class="ttr-tip">화면을 누르면 점프해요. 누르고 있으면 더 높이 뛰어요. 노란 별을 먹으면 커지고, 커진 상태에서 부딪히면 작아져요. 작을 때 부딪히거나 땅 구멍에 빠지면 끝!</p>';
 
   function $(k) { return root.querySelector('[data-k="' + k + '"]'); }
   var cv = $('cv'), ctx = cv.getContext('2d');
@@ -119,7 +118,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   var d = 0, score = 0, best = 0, obs = [], sinceSpawn = 0, nextGap = 0;
   try { best = Number(localStorage.getItem('ttr-best')) || 0; } catch (e) {}
 
-  function pSize() { return big ? Math.round(u * 1.5) : u; }   // 공룡 한 픽셀 크기
+  function pSize() { return big ? Math.max(u + 1, Math.round(u * 1.2)) : u; }   // 공룡 한 픽셀 크기
   function pad5(n) { var s = String(n); while (s.length < 5) s = '0' + s; return s; }
 
   // ---- 크기 ----
@@ -138,24 +137,37 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   }
 
   // ---- 규칙 ----
-  function gapFor(speed) { return W * 0.6 + Math.random() * W * 0.6 + speed * 15; }
-  function spawn() {
-    var r = Math.random(), x = W + 10, o;
-    if (r < 0.42) o = { type: 'cactus', x: x, w: 4 * u, h: 8 * u };
-    else if (r < 0.62) o = { type: 'goomba', x: x, w: 4 * u, h: 4 * u };
-    else if (r < 0.84) o = { type: 'pit', x: x, w: W * (0.1 + Math.random() * 0.08), h: 0 };
-    else o = { type: 'mush', x: x, w: 10 * u, h: 9 * u, y: groundY - H * 0.35 - 9 * u };
+  function gapFor(L, speed) { var base = W * (1.1 - 0.55 * L); return base * (0.8 + Math.random() * 0.5) + speed * 15; }
+  function pickType(L) {
+    var w = { cactus: 0.42 - 0.08 * L, goomba: 0.18 + 0.1 * L, pit: 0.2 + 0.1 * L, mush: 0.2 };
+    var r = Math.random() * (w.cactus + w.goomba + w.pit + w.mush);
+    for (var k in w) { r -= w[k]; if (r < 0) return k; }
+    return 'cactus';
+  }
+  function spawn(L) {
+    var t = pickType(L), x = W + 10, o;
+    if (t === 'cactus') {
+      var n = (L > 0.3 && Math.random() < 0.5) ? 2 : 1;          // 뒤로 갈수록 두 개짜리도 나옴
+      var h = (Math.random() < 0.5 ? 8 : 5) * u;                 // 높이 두 가지
+      o = { type: 'cactus', x: x, n: n, h: h, w: n * 4 * u + (n - 1) * u };
+    } else if (t === 'goomba') {
+      o = { type: 'goomba', x: x, w: 4 * u, h: 4 * u };
+    } else if (t === 'pit') {
+      o = { type: 'pit', x: x, w: W * (0.08 + 0.12 * L) * (0.8 + Math.random() * 0.4), h: 0 };
+    } else {
+      o = { type: 'mush', x: x, w: 10 * u, h: 10 * u, y: groundY - H * 0.35 - 10 * u };   // 노란 별
+    }
     obs.push(o);
   }
   function overlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
   function box(o) {
     if (o.type === 'cactus') return { x: o.x, y: groundY - o.h, w: o.w, h: o.h };
     if (o.type === 'goomba') return { x: o.x, y: groundY - o.h, w: o.w, h: o.h };
-    return { x: o.x, y: o.y, w: o.w, h: o.h };   // 버섯
+    return { x: o.x, y: o.y, w: o.w, h: o.h };   // 별
   }
   function playerBox() {
-    var p = pSize(), top = py - 12 * p;
-    return { x: px + p * 1.5, y: top + p * 1.5, w: 12 * p - 3 * p, h: 12 * p - 3 * p };
+    var p = pSize(), top = py - 15 * p;
+    return { x: px + p * 6, y: top + p * 4, w: p * 10, h: p * 9 };   // 몸통 기준(머리·꼬리 여유)
   }
   function inPit(cx) {
     for (var i = 0; i < obs.length; i++) {
@@ -184,7 +196,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   }
   function reset() {
     started = false; over = false; holding = false;
-    d = 0; score = 0; obs = []; sinceSpawn = 0; nextGap = gapFor(4);
+    d = 0; score = 0; obs = []; sinceSpawn = 0; nextGap = gapFor(0, 4);
     big = false; inv = 0; px = W * 0.14; py = groundY; vy = 0; onGround = true;
     $('over').classList.remove('on');
     updateHud();
@@ -217,11 +229,11 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   function step(dt) {
     if (!started || over) return;
     var k = dt / 16.67;
-    var speed = Math.min(W * 0.034, W * 0.012 + d * W * 0.000003);   // 픽셀/프레임
+    var L = Math.min(1, d / (W * 80)); var speed = W * 0.010 + L * W * 0.014;   // 픽셀/프레임, 천천히 빨라짐
     var mv = speed * k;
     d += mv; score = Math.floor(d / 10);
     sinceSpawn += mv;
-    if (sinceSpawn > nextGap) { spawn(); sinceSpawn = 0; nextGap = gapFor(speed); }
+    if (sinceSpawn > nextGap) { spawn(L); sinceSpawn = 0; nextGap = gapFor(L, speed); }
 
     obs.forEach(function (o) { o.x -= mv + (o.type === 'goomba' ? mv * 0.25 : 0); });   // 적은 조금 더 빨리 다가옴
     obs = obs.filter(function (o) { return o.x + o.w > -20; });
@@ -262,10 +274,12 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     }
   }
   function drawCactus(o) {
-    var x = o.x, y = groundY - 8 * u;
-    ctx.fillRect(x + u, y, 2 * u, 8 * u);
-    ctx.fillRect(x, y + 4 * u, u, u); ctx.fillRect(x, y + 2 * u, u, 2 * u);
-    ctx.fillRect(x + 3 * u, y + 4 * u, u, u); ctx.fillRect(x + 3 * u, y + 2 * u, u, 2 * u);
+    for (var i = 0; i < o.n; i++) {
+      var x = o.x + i * 5 * u, y = groundY - o.h, ay = y + Math.round(o.h * 0.5);
+      ctx.fillRect(x + u, y, 2 * u, o.h);
+      ctx.fillRect(x, ay, u, u); ctx.fillRect(x, ay - 2 * u, u, 2 * u);
+      ctx.fillRect(x + 3 * u, ay, u, u); ctx.fillRect(x + 3 * u, ay - 2 * u, u, 2 * u);
+    }
   }
   function drawGoomba(o) {
     var x = o.x, y = groundY - 4 * u, f = Math.floor(d / (u * 3)) % 2;
@@ -276,6 +290,19 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     ctx.fillStyle = '#000';
     if (f) { ctx.fillRect(x, y + 3 * u, u, u); ctx.fillRect(x + 3 * u, y + 3 * u, u, u); }
     else { ctx.fillRect(x + u, y + 3 * u, u, u); ctx.fillRect(x + 2 * u, y + 3 * u, u, u); }
+  }
+  function drawStar(o) {
+    var cx = o.x + o.w / 2, cy = o.y + o.h / 2, R = o.w / 2, r = R * 0.45;
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+      var x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#ffd21f'; ctx.fill();
+    ctx.lineWidth = Math.max(1, u * 0.4); ctx.strokeStyle = '#b87a00'; ctx.stroke();
+    ctx.fillStyle = '#000';
   }
   function draw() {
     ctx.clearRect(0, 0, W, H);
@@ -299,7 +326,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     obs.forEach(function (o) {
       if (o.type === 'cactus') drawCactus(o);
       else if (o.type === 'goomba') drawGoomba(o);
-      else if (o.type === 'mush') px_(o.x, o.y, u, MUSH);
+      else if (o.type === 'mush') drawStar(o);
     });
 
     // 공룡
@@ -307,7 +334,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     if (!blink) {
       var rows = (onGround && started && !over && Math.floor(d / (u * 4)) % 2) ? DINO_B : DINO_A;
       var p = pSize();
-      px_(px, py - 12 * p, p, rows);
+      px_(px, py - 15 * p, p, rows);
     }
 
     // 점수, 최고

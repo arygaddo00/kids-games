@@ -158,7 +158,8 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
       over: function () { notes([523, 440, 392, 330], 0.16, 0.28, 'triangle', 0.35); }
     };
   })('ttp-sound');
-  root.addEventListener('pointerdown', SND.unlock, true);
+  // 아이폰은 손을 뗄 때(touchend·click)만 소리를 깨울 수 있어서 셋 다 건다
+  ['pointerdown', 'touchend', 'click'].forEach(function (ev) { root.addEventListener(ev, SND.unlock, true); });
   function bindSoundBtn(btn) {
     function label() { btn.textContent = SND.on() ? '🔊' : '🔇'; btn.setAttribute('aria-label', SND.on() ? '소리 끄기' : '소리 켜기'); }
     label();
@@ -367,7 +368,7 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     var x = Math.max(r, Math.min(W - r, aimX));
     bodies.push({ x: x + (rnd() - 0.5) * 0.01, y: DROP_Y, vx: 0, vy: 0, t: cur, r: r, age: 0, dead: false });
     moves++;
-    SND.tone(520, 0.08, 'sine', 0.3, 0, 760);
+    SND.tone(880, 0.07, 'triangle', 0.6, 0, 1320);
     cur = nxt; nxt = pick(); setNext();
     readyAt = clock + 0.45;
   }
@@ -392,9 +393,11 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     effects.push({ kind: 'ring', x: x, y: y, r: r, life: 0, big: t >= 8 });
     addScore(pts(t), x, y - r * 0.4);
     if (SND.throttle(40)) {
-      var sf = 900 * Math.pow(0.84, t);
-      SND.tone(sf, 0.12 + t * 0.03, 'sine', 0.35 + t * 0.03, 0, sf * 0.6);
-      if (t >= 7) SND.tone(sf * 2, 0.2, 'triangle', 0.2, 0.03);
+      // 휴대폰 스피커는 낮은 음을 못 내서, 큰 행성도 300Hz 위 + 한 옥타브 위 배음을 같이 낸다
+      var sf = 1046 * Math.pow(0.88, t);
+      SND.tone(sf, 0.14 + t * 0.02, 'triangle', 0.7, 0, sf * 0.75);
+      SND.tone(sf * 2, 0.1, 'sine', 0.35);
+      if (t >= 7) SND.tone(sf * 1.5, 0.25, 'triangle', 0.45, 0.06);
     }
   }
 

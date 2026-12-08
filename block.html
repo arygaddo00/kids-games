@@ -90,7 +90,8 @@ body{background:#f4f5f7;color:#222;min-height:100vh}
       over: function () { notes([523, 440, 392, 330], 0.16, 0.28, 'triangle', 0.35); }
     };
   })('ttb-sound');
-  root.addEventListener('pointerdown', SND.unlock, true);
+  // 아이폰은 손을 뗄 때(touchend·click)만 소리를 깨울 수 있어서 셋 다 건다
+  ['pointerdown', 'touchend', 'click'].forEach(function (ev) { root.addEventListener(ev, SND.unlock, true); });
   function bindSoundBtn(btn) {
     function label() { btn.textContent = SND.on() ? '🔊' : '🔇'; btn.setAttribute('aria-label', SND.on() ? '소리 끄기' : '소리 켜기'); }
     label();

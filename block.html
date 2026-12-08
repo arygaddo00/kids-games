@@ -36,14 +36,66 @@ body{background:#f4f5f7;color:#222;min-height:100vh}
   // 티스토리 편집기가 글을 다시 저장할 때 HTML을 바꿔도 게임이 깨지지 않도록,
   // 화면 구조와 스타일은 모두 스크립트가 직접 만든다.
   var TTB_CSS = "#ttb-game {\n  --ttb-bg: #111827; --ttb-panel: #1b2435; --ttb-empty: #263247; --ttb-line: #334155;\n  --ttb-text: #e5e7eb; --ttb-muted: #94a3b8; --ttb-accent: #38bdf8;\n  max-width: 420px; margin: 0 auto; padding: 16px; background: var(--ttb-bg); border-radius: 18px;\n  color: var(--ttb-text); font-family: inherit; line-height: 1.4; box-sizing: border-box; position: relative;\n  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; text-align: left;\n}\n#ttb-game * { box-sizing: border-box; }\n#ttb-game .ttb-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }\n#ttb-game .ttb-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }\n#ttb-game .ttb-title span { color: var(--ttb-accent); }\n#ttb-game .ttb-scores { display: flex; gap: 8px; }\n#ttb-game .ttb-score { background: var(--ttb-panel); border-radius: 10px; padding: 4px 10px; text-align: center; min-width: 64px; }\n#ttb-game .ttb-score small { display: block; font-size: 11px; color: var(--ttb-muted); }\n#ttb-game .ttb-score b { font-size: 18px; font-variant-numeric: tabular-nums; }\n#ttb-game .ttb-wrap { position: relative; }\n#ttb-game .ttb-board {\n  display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: 1fr; gap: 3px; padding: 6px;\n  background: var(--ttb-panel); border-radius: 12px; touch-action: none; aspect-ratio: 1 / 1;\n}\n#ttb-game .ttb-cell { position: relative; border-radius: 5px; background: var(--ttb-empty); }\n#ttb-game .ttb-cell.ttb-on, #ttb-game .ttb-cell.ttb-ghost, #ttb-game .ttb-pc {\n  background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.28), inset 0 2px 0 rgba(255,255,255,0.35);\n}\n#ttb-game .ttb-cell.ttb-on::after, #ttb-game .ttb-pc::after {\n  content: \"\"; position: absolute; inset: 28%; border: 2px solid rgba(255,255,255,0.28); border-radius: 3px;\n}\n#ttb-game .ttb-cell.ttb-ghost { opacity: 0.5; }\n#ttb-game .ttb-cell.ttb-will { filter: brightness(1.45); }\n#ttb-game .ttb-cell.ttb-clear { animation: ttb-pop 0.28s ease-out forwards; }\n@keyframes ttb-pop { 0% { transform: scale(1); filter: brightness(1.9); } 100% { transform: scale(0.2); opacity: 0; } }\n#ttb-game .ttb-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; height: 112px; }\n#ttb-game .ttb-slot {\n  display: flex; align-items: center; justify-content: center; border-radius: 12px;\n  background: rgba(255,255,255,0.03); touch-action: none; cursor: grab;\n}\n#ttb-game .ttb-slot.ttb-sel { box-shadow: 0 0 0 2px var(--ttb-accent) inset; }\n#ttb-game .ttb-slot.ttb-dim .ttb-piece { opacity: 0.2; }\n#ttb-game .ttb-slot.ttb-nofit .ttb-piece { opacity: 0.35; filter: grayscale(0.8); }\n#ttb-game .ttb-piece { display: grid; pointer-events: none; }\n#ttb-game .ttb-pc { position: relative; border-radius: 4px; }\n#ttb-game .ttb-gap { visibility: hidden; }\n#ttb-game .ttb-float {\n  position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; opacity: 0.92;\n  filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45));\n}\n#ttb-game .ttb-float .ttb-pc { border-radius: 5px; }\n#ttb-game .ttb-over {\n  position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;\n  gap: 10px; background: rgba(10,15,25,0.84); border-radius: 12px; text-align: center;\n}\n#ttb-game .ttb-over.ttb-show { display: flex; }\n#ttb-game .ttb-over-title { font-size: 22px; font-weight: 800; color: #fff; }\n#ttb-game .ttb-over-score { font-size: 16px; color: var(--ttb-muted); }\n#ttb-game .ttb-over-score b { color: #fff; font-size: 22px; }\n#ttb-game button.ttb-btn {\n  -webkit-appearance: none; appearance: none; border: 0; border-radius: 999px; padding: 10px 24px; margin: 0;\n  font: inherit; font-size: 15px; font-weight: 700; background: var(--ttb-accent); color: #0b1220; cursor: pointer;\n}\n#ttb-game .ttb-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--ttb-muted); }\n#ttb-game button.ttb-small {\n  -webkit-appearance: none; appearance: none; flex: none; background: none; border: 1px solid var(--ttb-line); color: var(--ttb-muted);\n  border-radius: 999px; padding: 4px 12px; margin: 0; font: inherit; font-size: 12px; cursor: pointer;\n}\n#ttb-game .ttb-entry, #ttb-game .ttb-msg { display: none; }\n#ttb-game .ttb-entry.ttb-show, #ttb-game .ttb-msg.ttb-show { display: block; }\n#ttb-game .ttb-entry { width: 86%; max-width: 280px; }\n#ttb-game .ttb-entry-title { font-size: 14px; font-weight: 700; color: #facc15; margin-bottom: 6px; }\n#ttb-game .ttb-entry-row { display: flex; gap: 6px; }\n#ttb-game input.ttb-name {\n  flex: 1; min-width: 0; height: 36px; margin: 0; padding: 0 10px; border: 1px solid var(--ttb-line); border-radius: 8px;\n  background: #0b1220; color: #fff; font: inherit; font-size: 15px; outline: none;\n  user-select: text; -webkit-user-select: text; box-shadow: none;\n}\n#ttb-game input.ttb-name:focus { border-color: var(--ttb-accent); }\n#ttb-game .ttb-entry-row button.ttb-small { height: 36px; padding: 0 14px; border-color: var(--ttb-accent); color: var(--ttb-accent); font-weight: 700; }\n#ttb-game .ttb-msg { font-size: 13px; color: var(--ttb-muted); }\n#ttb-game .ttb-lb { margin-top: 14px; padding: 12px 14px; background: var(--ttb-panel); border-radius: 12px; display: none; }\n#ttb-game .ttb-lb.ttb-show { display: block; }\n#ttb-game .ttb-lb-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }\n#ttb-game .ttb-lb-status { font-size: 12px; font-weight: 400; color: var(--ttb-muted); }\n#ttb-game .ttb-lb-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 14px; }\n#ttb-game .ttb-lb-row:first-child { border-top: 0; }\n#ttb-game .ttb-lb-rank { width: 24px; text-align: center; font-weight: 800; color: var(--ttb-muted); }\n#ttb-game .ttb-lb-row:nth-child(1) .ttb-lb-rank { color: #facc15; }\n#ttb-game .ttb-lb-row:nth-child(2) .ttb-lb-rank { color: #cbd5e1; }\n#ttb-game .ttb-lb-row:nth-child(3) .ttb-lb-rank { color: #fb923c; }\n#ttb-game .ttb-lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#ttb-game .ttb-lb-score { font-weight: 700; font-variant-numeric: tabular-nums; }\n#ttb-game .ttb-lb-row.ttb-me { color: var(--ttb-accent); }\n#ttb-game .ttb-lb-empty { color: var(--ttb-muted); }\n#ttb-game .ttb-toast {\n  position: absolute; left: 50%; top: 42%; text-align: center; pointer-events: none; white-space: nowrap;\n  font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 2px 12px rgba(56,189,248,0.9);\n  animation: ttb-up 0.9s ease-out forwards;\n}\n#ttb-game .ttb-toast small { display: block; font-size: 14px; color: var(--ttb-accent); }\n@keyframes ttb-up {\n  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); }\n  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }\n  100% { opacity: 0; transform: translate(-50%, -120%); }\n}";
-  var TTB_HTML = "\u003cdiv class=\"ttb-head\"\u003e\n    \u003cdiv class=\"ttb-title\"\u003e톡톡 \u003cspan\u003e블록\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-scores\"\u003e\n      \u003cdiv class=\"ttb-score\"\u003e\u003csmall\u003e점수\u003c/small\u003e\u003cb class=\"ttb-now\"\u003e0\u003c/b\u003e\u003c/div\u003e\n      \u003cdiv class=\"ttb-score\"\u003e\u003csmall\u003e최고\u003c/small\u003e\u003cb class=\"ttb-best\"\u003e0\u003c/b\u003e\u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-wrap\"\u003e\n    \u003cdiv class=\"ttb-board\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-over\"\u003e\n      \u003cdiv class=\"ttb-over-title\"\u003e더 놓을 곳이 없어요\u003c/div\u003e\n      \u003cdiv class=\"ttb-over-score\"\u003e점수 \u003cb class=\"ttb-final\"\u003e0\u003c/b\u003e\u003c/div\u003e\n      \u003cdiv class=\"ttb-entry\"\u003e\n        \u003cdiv class=\"ttb-entry-title\"\u003e🏆 TOP 5 진입! 이름을 남겨 주세요\u003c/div\u003e\n        \u003cdiv class=\"ttb-entry-row\"\u003e\n          \u003cinput type=\"text\" class=\"ttb-name\" maxlength=\"10\" placeholder=\"이름 (최대 10자)\" autocomplete=\"nickname\"\u003e\n          \u003cbutton type=\"button\" class=\"ttb-small ttb-submit\"\u003e등록\u003c/button\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ttb-msg\"\u003e\u003c/div\u003e\n      \u003cbutton type=\"button\" class=\"ttb-btn ttb-restart\"\u003e다시 하기\u003c/button\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-tray\"\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-foot\"\u003e\n    \u003cspan\u003e블록을 끌어다 놓거나, 눌러서 고른 뒤 판을 누르세요\u003c/span\u003e\n    \u003cbutton type=\"button\" class=\"ttb-small ttb-restart\"\u003e새 게임\u003c/button\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-lb\"\u003e\n    \u003cdiv class=\"ttb-lb-head\"\u003e\u003cspan\u003e🏆 명예의 전당 TOP 5\u003c/span\u003e\u003cspan class=\"ttb-lb-status\"\u003e\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-lb-list\"\u003e\u003c/div\u003e\n  \u003c/div\u003e";
+  var TTB_HTML = "\u003cdiv class=\"ttb-head\"\u003e\n    \u003cdiv class=\"ttb-title\"\u003e톡톡 \u003cspan\u003e블록\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-scores\"\u003e\n      \u003cdiv class=\"ttb-score\"\u003e\u003csmall\u003e점수\u003c/small\u003e\u003cb class=\"ttb-now\"\u003e0\u003c/b\u003e\u003c/div\u003e\n      \u003cdiv class=\"ttb-score\"\u003e\u003csmall\u003e최고\u003c/small\u003e\u003cb class=\"ttb-best\"\u003e0\u003c/b\u003e\u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-wrap\"\u003e\n    \u003cdiv class=\"ttb-board\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-over\"\u003e\n      \u003cdiv class=\"ttb-over-title\"\u003e더 놓을 곳이 없어요\u003c/div\u003e\n      \u003cdiv class=\"ttb-over-score\"\u003e점수 \u003cb class=\"ttb-final\"\u003e0\u003c/b\u003e\u003c/div\u003e\n      \u003cdiv class=\"ttb-entry\"\u003e\n        \u003cdiv class=\"ttb-entry-title\"\u003e🏆 TOP 5 진입! 이름을 남겨 주세요\u003c/div\u003e\n        \u003cdiv class=\"ttb-entry-row\"\u003e\n          \u003cinput type=\"text\" class=\"ttb-name\" maxlength=\"10\" placeholder=\"이름 (최대 10자)\" autocomplete=\"nickname\"\u003e\n          \u003cbutton type=\"button\" class=\"ttb-small ttb-submit\"\u003e등록\u003c/button\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ttb-msg\"\u003e\u003c/div\u003e\n      \u003cbutton type=\"button\" class=\"ttb-btn ttb-restart\"\u003e다시 하기\u003c/button\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-tray\"\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-foot\"\u003e\n    \u003cspan\u003e블록을 끌어다 놓거나, 눌러서 고른 뒤 판을 누르세요\u003c/span\u003e\n    \u003cspan class=\"ttb-btns\"\u003e\u003cbutton type=\"button\" class=\"ttb-small ttb-sound\"\u003e🔊\u003c/button\u003e\u003cbutton type=\"button\" class=\"ttb-small ttb-restart\"\u003e새 게임\u003c/button\u003e\u003c/span\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-lb\"\u003e\n    \u003cdiv class=\"ttb-lb-head\"\u003e\u003cspan\u003e🏆 명예의 전당 TOP 5\u003c/span\u003e\u003cspan class=\"ttb-lb-status\"\u003e\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-lb-list\"\u003e\u003c/div\u003e\n  \u003c/div\u003e";
   if (!document.getElementById('ttb-style')) {
     var st = document.createElement('style');
     st.id = 'ttb-style';
-    st.textContent = TTB_CSS;
+    st.textContent = TTB_CSS + '\n.ttb-btns { display: flex; gap: 6px; flex: 0 0 auto; }';
     (document.head || document.documentElement).appendChild(st);
   }
   root.innerHTML = TTB_HTML;
+
+  // ===== 소리: Web Audio로 직접 만든 효과음(파일 없음). 🔊 버튼으로 끄고 켬, 기기에 기억 =====
+  var SND = (function (KEY) {
+    var on = true, ctx = null, out = null, last = 0;
+    try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+    function ac() {
+      if (!ctx) {
+        var A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        try { ctx = new A(); } catch (e) { return null; }
+        out = ctx.createGain(); out.gain.value = 0.3; out.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+      return ctx;
+    }
+    function tone(f, dur, type, vol, delay, f2) {
+      if (!on) return;
+      var c = ac(); if (!c) return;
+      var t = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.5, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function notes(list, step, dur, type, vol) { list.forEach(function (f, i) { tone(f, dur, type, vol, i * step); }); }
+    return {
+      on: function () { return on; },
+      toggle: function () {
+        on = !on;
+        try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+        if (on) tone(660, 0.08, 'triangle', 0.4);
+        return on;
+      },
+      unlock: function () { if (on) ac(); },
+      tone: tone, notes: notes,
+      semi: function (base, n) { return base * Math.pow(2, n / 12); },
+      throttle: function (ms) { var n = Date.now(); if (n - last < ms) return false; last = n; return true; },
+      over: function () { notes([523, 440, 392, 330], 0.16, 0.28, 'triangle', 0.35); }
+    };
+  })('ttb-sound');
+  root.addEventListener('pointerdown', SND.unlock, true);
+  function bindSoundBtn(btn) {
+    function label() { btn.textContent = SND.on() ? '🔊' : '🔇'; btn.setAttribute('aria-label', SND.on() ? '소리 끄기' : '소리 켜기'); }
+    label();
+    btn.addEventListener('click', function () { SND.toggle(); label(); });
+  }
+  bindSoundBtn(root.querySelector('.ttb-sound'));
 
   // 기록판 주소: 구글 앱스 스크립트 웹 앱 URL. 비워 두면 기록판 없이 동작합니다.
   var LB_URL = ''; // 아이용: 공개 기록판·이름 입력 끔
@@ -232,12 +284,15 @@ body{background:#f4f5f7;color:#222;min-height:100vh}
     selected = null;
     moves++;
     score += p.s.cells.length;
+    SND.tone(620, 0.07, 'triangle', 0.45, 0, 420);
     renderBoard();
     renderTray();
     var L = findLines(grid), n = L.rows.length + L.cols.length;
     if (n) {
       combo++;
       var gain = 10 * n * (n + 1) / 2 * combo;
+      var b0 = SND.semi(523, Math.min(combo - 1, 8) * 2);
+      SND.notes([b0, SND.semi(b0, 4), SND.semi(b0, 7)].concat(n > 1 ? [SND.semi(b0, 12)] : []), 0.06, 0.2, 'sine', 0.45);
       score += gain;
       var hit = {};
       L.rows.forEach(function (rr) { for (var cc = 0; cc < N; cc++) hit[rr * N + cc] = true; });
@@ -265,6 +320,7 @@ body{background:#f4f5f7;color:#222;min-height:100vh}
   }
 
   function gameOver() {
+    SND.over();
     finalEl.textContent = score;
     overEl.className = 'ttb-over ttb-show';
     if (!LB_URL || !lbLoaded) return;

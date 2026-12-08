@@ -66,6 +66,7 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     '#ttp-game .ttp-chain canvas{width:22px;height:22px;display:block}',
     '#ttp-game .ttp-arrow{font-size:10px;color:var(--ttp-muted)}',
     '#ttp-game .ttp-bar{display:flex;justify-content:space-between;align-items:center;margin:10px 0 0;gap:8px}',
+    '#ttp-game .ttp-btns{display:flex;gap:6px;flex:0 0 auto}',
     '#ttp-game .ttp-hint{font-size:12px;color:var(--ttp-muted);margin:0}',
     '#ttp-game .ttp-lb{display:none;margin:12px 0 0;background:var(--ttp-panel);border-radius:12px;padding:10px 12px}',
     '#ttp-game .ttp-lb.ttp-show{display:block}',
@@ -99,7 +100,7 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     '  </div></div>',
     '</div>',
     '<div class="ttp-chain" data-k="chain"></div>',
-    '<div class="ttp-bar"><p class="ttp-hint">좌우로 움직여 위치를 고르고, 떼면 떨어져요.</p><button class="ttp-btn ttp-btn2" data-k="restart" type="button">새 게임</button></div>',
+    '<div class="ttp-bar"><p class="ttp-hint">좌우로 움직여 위치를 고르고, 떼면 떨어져요.</p><span class="ttp-btns"><button class="ttp-btn ttp-btn2" data-k="sound" type="button">🔊</button><button class="ttp-btn ttp-btn2" data-k="restart" type="button">새 게임</button></span></div>',
     '<div class="ttp-lb" data-k="lb"><p class="ttp-lb-title">🏆 명예의 전당 TOP 5</p><div data-k="lbList"></div><p class="ttp-lb-status" data-k="lbStatus"></p></div>'
   ].join('');
 
@@ -111,6 +112,58 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
   }
   root.innerHTML = HTML;
   function $(k) { return root.querySelector('[data-k="' + k + '"]'); }
+
+  // ===== 소리: Web Audio로 직접 만든 효과음(파일 없음). 🔊 버튼으로 끄고 켬, 기기에 기억 =====
+  var SND = (function (KEY) {
+    var on = true, ctx = null, out = null, last = 0;
+    try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+    function ac() {
+      if (!ctx) {
+        var A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        try { ctx = new A(); } catch (e) { return null; }
+        out = ctx.createGain(); out.gain.value = 0.3; out.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+      return ctx;
+    }
+    function tone(f, dur, type, vol, delay, f2) {
+      if (!on) return;
+      var c = ac(); if (!c) return;
+      var t = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.5, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function notes(list, step, dur, type, vol) { list.forEach(function (f, i) { tone(f, dur, type, vol, i * step); }); }
+    return {
+      on: function () { return on; },
+      toggle: function () {
+        on = !on;
+        try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+        if (on) tone(660, 0.08, 'triangle', 0.4);
+        return on;
+      },
+      unlock: function () { if (on) ac(); },
+      tone: tone, notes: notes,
+      semi: function (base, n) { return base * Math.pow(2, n / 12); },
+      throttle: function (ms) { var n = Date.now(); if (n - last < ms) return false; last = n; return true; },
+      over: function () { notes([523, 440, 392, 330], 0.16, 0.28, 'triangle', 0.35); }
+    };
+  })('ttp-sound');
+  root.addEventListener('pointerdown', SND.unlock, true);
+  function bindSoundBtn(btn) {
+    function label() { btn.textContent = SND.on() ? '🔊' : '🔇'; btn.setAttribute('aria-label', SND.on() ? '소리 끄기' : '소리 켜기'); }
+    label();
+    btn.addEventListener('click', function () { SND.toggle(); label(); });
+  }
+  bindSoundBtn($('sound'));
 
   // ---------- 행성 정의 ----------
   var W = 360, H = 520, DANGER = 86, DROP_Y = 46, G = 1500;
@@ -313,6 +366,7 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     var x = Math.max(r, Math.min(W - r, aimX));
     bodies.push({ x: x + (rnd() - 0.5) * 0.01, y: DROP_Y, vx: 0, vy: 0, t: cur, r: r, age: 0, dead: false });
     moves++;
+    SND.tone(520, 0.08, 'sine', 0.3, 0, 760);
     cur = nxt; nxt = pick(); setNext();
     readyAt = clock + 0.45;
   }
@@ -329,12 +383,18 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     if (a.t === MAX) {
       effects.push({ kind: 'ring', x: x, y: y, r: a.r, life: 0, big: true });
       addScore(SUN_BONUS, x, y);
+      SND.notes([523, 659, 784, 1047, 1319], 0.09, 0.35, 'triangle', 0.4);
       return;
     }
     var t = a.t + 1, r = TIERS[t].r;
     born.push({ x: x, y: y, vx: (a.vx + b.vx) / 2, vy: Math.min(a.vy, b.vy) / 2, t: t, r: r, age: 0.6, dead: false });
     effects.push({ kind: 'ring', x: x, y: y, r: r, life: 0, big: t >= 8 });
     addScore(pts(t), x, y - r * 0.4);
+    if (SND.throttle(40)) {
+      var sf = 900 * Math.pow(0.84, t);
+      SND.tone(sf, 0.12 + t * 0.03, 'sine', 0.35 + t * 0.03, 0, sf * 0.6);
+      if (t >= 7) SND.tone(sf * 2, 0.2, 'triangle', 0.2, 0.03);
+    }
   }
 
   var DT = 1 / 240;
@@ -477,6 +537,7 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
   function gameOver() {
     if (over) return;
     over = true; down = false;
+    SND.over();
     $('final').textContent = score.toLocaleString('ko-KR');
     var note = '';
     if (score > best) {

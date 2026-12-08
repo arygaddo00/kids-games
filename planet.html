@@ -169,10 +169,13 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
 
   // ---------- 행성 정의 ----------
   var W = 360, H = 520, DANGER = 86, DROP_Y = 46, G = 1500;
+  // 실제 지름 순서(작은 것부터): 수성 4,879km · 화성 6,779 · 금성 12,104 · 지구 12,742 ·
+  // 해왕성 49,244 · 천왕성 50,724 · 토성 116,460 · 목성 139,820 · 태양 1,392,700
+  // r = 수성 기준 13 × (지름 비율)^0.35 (실제 차이를 줄여서 보이게). v는 그림 번호.
   var TIERS = [
-    { n: '소행성', r: 13 }, { n: '달', r: 18 }, { n: '수성', r: 23 }, { n: '화성', r: 29 },
-    { n: '금성', r: 35 }, { n: '지구', r: 42 }, { n: '해왕성', r: 50 }, { n: '천왕성', r: 58 },
-    { n: '토성', r: 67 }, { n: '목성', r: 78 }, { n: '태양', r: 90 }
+    { n: '수성', r: 13.0, v: 0 }, { n: '화성', r: 14.6, v: 3 }, { n: '금성', r: 17.9, v: 4 },
+    { n: '지구', r: 18.2, v: 5 }, { n: '해왕성', r: 29.2, v: 6 }, { n: '천왕성', r: 29.5, v: 7 },
+    { n: '토성', r: 39.5, v: 8 }, { n: '목성', r: 42.1, v: 9 }, { n: '태양', r: 94.0, v: 10 }
   ];
   var MAX = TIERS.length - 1;
   var SUN_BONUS = 100;
@@ -245,16 +248,17 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
 
   // 행성 하나를 (0,0) 중심, 반지름 R로 그린다.
   function drawPlanet(c, t, R) {
-    if (t === 8) ring(c, R, false, 'rgba(214,190,140,0.75)', 0.16, -0.35, 1.55, 0.42);
-    if (t === 7) ring(c, R, false, 'rgba(190,240,250,0.45)', 0.05, -1.25, 1.4, 0.3);
-    if (t === 10) {
+    var v = TIERS[t].v;
+    if (v === 8) ring(c, R, false, 'rgba(214,190,140,0.75)', 0.16, -0.35, 1.55, 0.42);
+    if (v === 7) ring(c, R, false, 'rgba(190,240,250,0.45)', 0.05, -1.25, 1.4, 0.3);
+    if (v === 10) {
       var gl = c.createRadialGradient(0, 0, R * 0.8, 0, 0, R * 1.35);
       gl.addColorStop(0, 'rgba(255,190,60,0.55)'); gl.addColorStop(1, 'rgba(255,140,0,0)');
       c.fillStyle = gl; c.beginPath(); c.arc(0, 0, R * 1.35, 0, Math.PI * 2); c.fill();
     }
     c.save();
     c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.clip();
-    switch (t) {
+    switch (v) {
       case 0: ball(c, R, '#cbb9a4', '#8c7b6b', '#4a3f37'); craters(c, R, 4, 11, 'rgba(60,48,40,0.55)', 'rgba(230,215,195,0.35)'); break;
       case 1: ball(c, R, '#f2f2ee', '#c4c4bf', '#7c7c78'); craters(c, R, 6, 21, 'rgba(120,120,115,0.5)', 'rgba(255,255,255,0.4)'); break;
       case 2: ball(c, R, '#d8c7b2', '#9b8a7a', '#54493f'); craters(c, R, 7, 31, 'rgba(80,66,56,0.45)', 'rgba(240,226,210,0.3)'); break;
@@ -279,10 +283,10 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
         c.fillStyle = sg; c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill();
         blobs(c, R, 9, 101, 'rgba(255,150,0,0.25)', 0.1); break;
     }
-    if (t !== 10) shade(c, R);
+    if (v !== 10) shade(c, R);
     c.restore();
-    if (t === 8) ring(c, R, true, 'rgba(232,210,160,0.9)', 0.16, -0.35, 1.55, 0.42);
-    if (t === 7) ring(c, R, true, 'rgba(200,245,255,0.55)', 0.05, -1.25, 1.4, 0.3);
+    if (v === 8) ring(c, R, true, 'rgba(232,210,160,0.9)', 0.16, -0.35, 1.55, 0.42);
+    if (v === 7) ring(c, R, true, 'rgba(200,245,255,0.55)', 0.05, -1.25, 1.4, 0.3);
   }
 
   // 행성 그림은 한 번만 그려서 캐시해 두고 재사용한다.
@@ -302,7 +306,7 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     var c = cv.getContext('2d'), s = cv.width;
     c.clearRect(0, 0, s, s);
     c.save(); c.translate(s / 2, s / 2);
-    var R = s / 2 / (t === 8 || t === 10 ? 1.6 : (t === 7 ? 1.45 : 1.05));
+    var v = TIERS[t].v; var R = s / 2 / (v === 8 || v === 10 ? 1.6 : (v === 7 ? 1.45 : 1.05));
     drawPlanet(c, t, R);
     c.restore();
   }
@@ -390,7 +394,7 @@ body{background:#0b1020;color:#e8ecf8;min-height:100vh}
     }
     var t = a.t + 1, r = TIERS[t].r;
     born.push({ x: x, y: y, vx: (a.vx + b.vx) / 2, vy: Math.min(a.vy, b.vy) / 2, t: t, r: r, age: 0.6, dead: false });
-    effects.push({ kind: 'ring', x: x, y: y, r: r, life: 0, big: t >= 8 });
+    effects.push({ kind: 'ring', x: x, y: y, r: r, life: 0, big: t >= 6 });
     addScore(pts(t), x, y - r * 0.4);
     if (SND.throttle(40)) {
       // 휴대폰 스피커는 낮은 음을 못 내서, 큰 행성도 300Hz 위 + 한 옥타브 위 배음을 같이 낸다

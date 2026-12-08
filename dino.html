@@ -34,8 +34,8 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   if (!root) return;
 
   // ---- 그림 (1은 검정 픽셀) ----
-  var DINO_A = ["..........#######...", ".........#########..", ".........##.########", ".........#########..", ".........##########.", "........########....", ".......#######......", "..#############.....", ".###############....", "#################...", "###############.....", "..#############.....", "....####...####.....", "....####...####.....", "...#####...#####...."];
-  var DINO_B = ["..........#######...", ".........#########..", ".........##.########", ".........#########..", ".........##########.", "........########....", ".......#######......", "..#############.....", ".###############....", "#################...", "###############.....", "..#############.....", "......##...####.....", "....#####...####....", "...#####...#####...."];
+  var DINO_A = ["..............#####.....", "..............#######...", "..............######.#..", "..............#########.", "..............#########.", "..............#######...", "..............#####.....", "...........##########...", "..#.......###########...", ".####################...", "#####################...", "..###################...", "...#################....", "....###############.....", "....####.....####.......", "....####.....####.......", "....####.....#####......", "...#####.....######.....", "...#######...#######...."];
+  var DINO_B = ["..............#####.....", "..............#######...", "..............######.#..", "..............#########.", "..............#########.", "..............#######...", "..............#####.....", "...........##########...", "..#.......###########...", ".####################...", "#####################...", "..###################...", "...#################....", "....###############.....", "....####.....####.......", "....####.......####.....", "....#####.....#####.....", "...#######.....######..."];
 
     var css = '#ttr-game{position:relative;max-width:440px;margin:0 auto;user-select:none;-webkit-user-select:none;color:#222}'
     + '#ttr-game .ttr-hud{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}'
@@ -45,7 +45,9 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     + '#ttr-game .ttr-btn{border:3px solid #222;border-radius:10px;padding:0 12px;min-height:48px;font-size:16px;font-weight:800;background:#fff;color:#222;cursor:pointer;font-family:inherit}'
     + '#ttr-game .ttr-btn:active{background:#222;color:#fff}'
     + '#ttr-game .ttr-stage{position:relative;background:#fff;border:3px solid #222;border-radius:10px;overflow:hidden}'
-    + '#ttr-game canvas{display:block;touch-action:none;cursor:pointer}'
+    + '#ttr-game canvas{display:block;touch-action:none}'
+    + '#ttr-game .ttr-jump{display:block;width:100%;margin:12px 0 0;min-height:84px;border:3px solid #222;border-radius:16px;background:#ffd21f;color:#222;font-size:26px;font-weight:900;font-family:inherit;box-shadow:0 5px 0 #222;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}'
+    + '#ttr-game .ttr-jump:active{transform:translateY(4px);box-shadow:0 1px 0 #222}'
     + '#ttr-game .ttr-over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(255,255,255,.82);text-align:center}'
     + '#ttr-game .ttr-over.on{display:flex}'
     + '#ttr-game .ttr-over p{margin:0;font-size:24px;font-weight:900;color:#222}'
@@ -62,7 +64,8 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     + '<div class="ttr-stage"><canvas data-k="cv"></canvas>'
     + '<div class="ttr-over" data-k="over"><p>부딪혔어요!</p><small data-k="overScore"></small><button class="ttr-btn" data-k="again">다시 하기</button></div>'
     + '</div>'
-    + '<p class="ttr-tip">화면을 누르면 점프해요. 누르고 있으면 더 높이 뛰어요. 노란 별을 먹으면 커지고, 커진 상태에서 부딪히면 작아져요. 작을 때 부딪히거나 땅 구멍에 빠지면 끝!</p>';
+    + '<button class="ttr-jump" data-k="jump">점프</button>'
+    + '<p class="ttr-tip">아래 점프 버튼을 누르면 점프해요. 누르고 있으면 더 높이 뛰어요. 노란 별을 먹으면 커지고, 커진 상태에서 부딪히면 작아져요. 작을 때 부딪히거나 땅 구멍에 빠지면 끝!</p>';
 
   function $(k) { return root.querySelector('[data-k="' + k + '"]'); }
   var cv = $('cv'), ctx = cv.getContext('2d');
@@ -118,7 +121,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   var d = 0, score = 0, best = 0, obs = [], sinceSpawn = 0, nextGap = 0;
   try { best = Number(localStorage.getItem('ttr-best')) || 0; } catch (e) {}
 
-  function pSize() { return big ? Math.max(u + 1, Math.round(u * 1.2)) : u; }   // 공룡 한 픽셀 크기
+  function pSize() { return big ? W / 110 : W / 143; }   // 공룡 한 픽셀 크기
   function pad5(n) { var s = String(n); while (s.length < 5) s = '0' + s; return s; }
 
   // ---- 크기 ----
@@ -127,8 +130,8 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     u = Math.max(3, Math.round(W / 72));
     H = Math.round(W * 0.7);
     groundY = H - u * 5;
-    G = H * 0.0045;
-    V0 = Math.sqrt(2 * G * H * 0.42);      // 기본 점프 높이 약 42%
+    G = H * 0.0030;
+    V0 = Math.sqrt(2 * G * H * 0.28);      // 점프 높이 약 28% (예전의 2/3)
     dpr = window.devicePixelRatio || 1;
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -166,8 +169,8 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     return { x: o.x, y: o.y, w: o.w, h: o.h };   // 별
   }
   function playerBox() {
-    var p = pSize(), top = py - 15 * p;
-    return { x: px + p * 6, y: top + p * 4, w: p * 10, h: p * 9 };   // 몸통 기준(머리·꼬리 여유)
+    var p = pSize(), top = py - 19 * p;
+    return { x: px + p * 5, y: top + p * 3, w: p * 12, h: p * 14 };   // 몸통 기준(머리·다리 끝 여유)
   }
   function inPit(cx) {
     for (var i = 0; i < obs.length; i++) {
@@ -207,13 +210,16 @@ body{background:#ffffff;color:#222222;min-height:100vh}
   }
 
   // ---- 조작 ----
-  cv.addEventListener('pointerdown', function (ev) {
+  // 점프는 화면 아래 버튼으로만 한다(화면을 가리지 않게)
+  var jumpBtn = $('jump');
+  jumpBtn.addEventListener('pointerdown', function (ev) {
     if (over && Date.now() - overAt <= 500) return;
     holding = true; press();
-    if (cv.setPointerCapture) cv.setPointerCapture(ev.pointerId);
+    if (jumpBtn.setPointerCapture) jumpBtn.setPointerCapture(ev.pointerId);
   });
-  cv.addEventListener('pointerup', function () { holding = false; });
-  cv.addEventListener('pointercancel', function () { holding = false; });
+  jumpBtn.addEventListener('pointerup', function () { holding = false; });
+  jumpBtn.addEventListener('pointercancel', function () { holding = false; });
+  jumpBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('keydown', function (e) {
     if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!holding) { holding = true; press(); } }
   });
@@ -334,7 +340,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     if (!blink) {
       var rows = (onGround && started && !over && Math.floor(d / (u * 4)) % 2) ? DINO_B : DINO_A;
       var p = pSize();
-      px_(px, py - 15 * p, p, rows);
+      px_(px, py - rows.length * p, p, rows);
     }
 
     // 점수, 최고
@@ -345,7 +351,7 @@ body{background:#ffffff;color:#222222;min-height:100vh}
     if (!started && !over) {
       ctx.font = 'bold ' + (u * 4) + 'px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('화면을 눌러 시작', W / 2, H * 0.35);
+      ctx.fillText('아래 점프 버튼을 눌러 시작', W / 2, H * 0.35);
     }
   }
 

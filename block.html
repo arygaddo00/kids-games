@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f7">
+<meta name="description" content="광고 없이 아이들이 안심하고 즐기는 무료 웹게임">
+<title>톡톡 블록 - 놀이터 게임</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.safe{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body{background:#f4f5f7;color:#222;min-height:100vh}
+.top{display:flex;align-items:center;gap:10px;max-width:460px;margin:0 auto 12px}
+.back{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;background:#ffcc4d;color:#2b2000;font-size:17px;font-weight:800;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.back:active{transform:translateY(2px);box-shadow:none}
+.top h1{font-size:20px;margin:0;font-weight:900}
+</style>
+</head>
+<body>
+<div class="safe">
+<div class="top"><a class="back" href="./">← 게임 목록</a><h1>톡톡 블록</h1></div>
+<div id="ttb-game"></div>
+
+<script>
+(function () {
+  var root = document.getElementById('ttb-game');
+  if (!root || root.getAttribute('data-ready')) return;
+  root.setAttribute('data-ready', '1');
+
+  // 티스토리 편집기가 글을 다시 저장할 때 HTML을 바꿔도 게임이 깨지지 않도록,
+  // 화면 구조와 스타일은 모두 스크립트가 직접 만든다.
+  var TTB_CSS = "#ttb-game {\n  --ttb-bg: #111827; --ttb-panel: #1b2435; --ttb-empty: #263247; --ttb-line: #334155;\n  --ttb-text: #e5e7eb; --ttb-muted: #94a3b8; --ttb-accent: #38bdf8;\n  max-width: 420px; margin: 0 auto; padding: 16px; background: var(--ttb-bg); border-radius: 18px;\n  color: var(--ttb-text); font-family: inherit; line-height: 1.4; box-sizing: border-box; position: relative;\n  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; text-align: left;\n}\n#ttb-game * { box-sizing: border-box; }\n#ttb-game .ttb-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }\n#ttb-game .ttb-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }\n#ttb-game .ttb-title span { color: var(--ttb-accent); }\n#ttb-game .ttb-scores { display: flex; gap: 8px; }\n#ttb-game .ttb-score { background: var(--ttb-panel); border-radius: 10px; padding: 4px 10px; text-align: center; min-width: 64px; }\n#ttb-game .ttb-score small { display: block; font-size: 11px; color: var(--ttb-muted); }\n#ttb-game .ttb-score b { font-size: 18px; font-variant-numeric: tabular-nums; }\n#ttb-game .ttb-wrap { position: relative; }\n#ttb-game .ttb-board {\n  display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: 1fr; gap: 3px; padding: 6px;\n  background: var(--ttb-panel); border-radius: 12px; touch-action: none; aspect-ratio: 1 / 1;\n}\n#ttb-game .ttb-cell { position: relative; border-radius: 5px; background: var(--ttb-empty); }\n#ttb-game .ttb-cell.ttb-on, #ttb-game .ttb-cell.ttb-ghost, #ttb-game .ttb-pc {\n  background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.28), inset 0 2px 0 rgba(255,255,255,0.35);\n}\n#ttb-game .ttb-cell.ttb-on::after, #ttb-game .ttb-pc::after {\n  content: \"\"; position: absolute; inset: 28%; border: 2px solid rgba(255,255,255,0.28); border-radius: 3px;\n}\n#ttb-game .ttb-cell.ttb-ghost { opacity: 0.5; }\n#ttb-game .ttb-cell.ttb-will { filter: brightness(1.45); }\n#ttb-game .ttb-cell.ttb-clear { animation: ttb-pop 0.28s ease-out forwards; }\n@keyframes ttb-pop { 0% { transform: scale(1); filter: brightness(1.9); } 100% { transform: scale(0.2); opacity: 0; } }\n#ttb-game .ttb-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; height: 112px; }\n#ttb-game .ttb-slot {\n  display: flex; align-items: center; justify-content: center; border-radius: 12px;\n  background: rgba(255,255,255,0.03); touch-action: none; cursor: grab;\n}\n#ttb-game .ttb-slot.ttb-sel { box-shadow: 0 0 0 2px var(--ttb-accent) inset; }\n#ttb-game .ttb-slot.ttb-dim .ttb-piece { opacity: 0.2; }\n#ttb-game .ttb-slot.ttb-nofit .ttb-piece { opacity: 0.35; filter: grayscale(0.8); }\n#ttb-game .ttb-piece { display: grid; pointer-events: none; }\n#ttb-game .ttb-pc { position: relative; border-radius: 4px; }\n#ttb-game .ttb-gap { visibility: hidden; }\n#ttb-game .ttb-float {\n  position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; opacity: 0.92;\n  filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45));\n}\n#ttb-game .ttb-float .ttb-pc { border-radius: 5px; }\n#ttb-game .ttb-over {\n  position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;\n  gap: 10px; background: rgba(10,15,25,0.84); border-radius: 12px; text-align: center;\n}\n#ttb-game .ttb-over.ttb-show { display: flex; }\n#ttb-game .ttb-over-title { font-size: 22px; font-weight: 800; color: #fff; }\n#ttb-game .ttb-over-score { font-size: 16px; color: var(--ttb-muted); }\n#ttb-game .ttb-over-score b { color: #fff; font-size: 22px; }\n#ttb-game button.ttb-btn {\n  -webkit-appearance: none; appearance: none; border: 0; border-radius: 999px; padding: 10px 24px; margin: 0;\n  font: inherit; font-size: 15px; font-weight: 700; background: var(--ttb-accent); color: #0b1220; cursor: pointer;\n}\n#ttb-game .ttb-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--ttb-muted); }\n#ttb-game button.ttb-small {\n  -webkit-appearance: none; appearance: none; flex: none; background: none; border: 1px solid var(--ttb-line); color: var(--ttb-muted);\n  border-radius: 999px; padding: 4px 12px; margin: 0; font: inherit; font-size: 12px; cursor: pointer;\n}\n#ttb-game .ttb-entry, #ttb-game .ttb-msg { display: none; }\n#ttb-game .ttb-entry.ttb-show, #ttb-game .ttb-msg.ttb-show { display: block; }\n#ttb-game .ttb-entry { width: 86%; max-width: 280px; }\n#ttb-game .ttb-entry-title { font-size: 14px; font-weight: 700; color: #facc15; margin-bottom: 6px; }\n#ttb-game .ttb-entry-row { display: flex; gap: 6px; }\n#ttb-game input.ttb-name {\n  flex: 1; min-width: 0; height: 36px; margin: 0; padding: 0 10px; border: 1px solid var(--ttb-line); border-radius: 8px;\n  background: #0b1220; color: #fff; font: inherit; font-size: 15px; outline: none;\n  user-select: text; -webkit-user-select: text; box-shadow: none;\n}\n#ttb-game input.ttb-name:focus { border-color: var(--ttb-accent); }\n#ttb-game .ttb-entry-row button.ttb-small { height: 36px; padding: 0 14px; border-color: var(--ttb-accent); color: var(--ttb-accent); font-weight: 700; }\n#ttb-game .ttb-msg { font-size: 13px; color: var(--ttb-muted); }\n#ttb-game .ttb-lb { margin-top: 14px; padding: 12px 14px; background: var(--ttb-panel); border-radius: 12px; display: none; }\n#ttb-game .ttb-lb.ttb-show { display: block; }\n#ttb-game .ttb-lb-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }\n#ttb-game .ttb-lb-status { font-size: 12px; font-weight: 400; color: var(--ttb-muted); }\n#ttb-game .ttb-lb-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 14px; }\n#ttb-game .ttb-lb-row:first-child { border-top: 0; }\n#ttb-game .ttb-lb-rank { width: 24px; text-align: center; font-weight: 800; color: var(--ttb-muted); }\n#ttb-game .ttb-lb-row:nth-child(1) .ttb-lb-rank { color: #facc15; }\n#ttb-game .ttb-lb-row:nth-child(2) .ttb-lb-rank { color: #cbd5e1; }\n#ttb-game .ttb-lb-row:nth-child(3) .ttb-lb-rank { color: #fb923c; }\n#ttb-game .ttb-lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#ttb-game .ttb-lb-score { font-weight: 700; font-variant-numeric: tabular-nums; }\n#ttb-game .ttb-lb-row.ttb-me { color: var(--ttb-accent); }\n#ttb-game .ttb-lb-empty { color: var(--ttb-muted); }\n#ttb-game .ttb-toast {\n  position: absolute; left: 50%; top: 42%; text-align: center; pointer-events: none; white-space: nowrap;\n  font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 2px 12px rgba(56,189,248,0.9);\n  animation: ttb-up 0.9s ease-out forwards;\n}\n#ttb-game .ttb-toast small { display: block; font-size: 14px; color: var(--ttb-accent); }\n@keyframes ttb-up {\n  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); }\n  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }\n  100% { opacity: 0; transform: translate(-50%, -120%); }\n}";
+  var TTB_HTML = "\u003cdiv class=\"ttb-head\"\u003e\n    \u003cdiv class=\"ttb-title\"\u003e톡톡 \u003cspan\u003e블록\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-scores\"\u003e\n      \u003cdiv class=\"ttb-score\"\u003e\u003csmall\u003e점수\u003c/small\u003e\u003cb class=\"ttb-now\"\u003e0\u003c/b\u003e\u003c/div\u003e\n      \u003cdiv class=\"ttb-score\"\u003e\u003csmall\u003e최고\u003c/small\u003e\u003cb class=\"ttb-best\"\u003e0\u003c/b\u003e\u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-wrap\"\u003e\n    \u003cdiv class=\"ttb-board\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-over\"\u003e\n      \u003cdiv class=\"ttb-over-title\"\u003e더 놓을 곳이 없어요\u003c/div\u003e\n      \u003cdiv class=\"ttb-over-score\"\u003e점수 \u003cb class=\"ttb-final\"\u003e0\u003c/b\u003e\u003c/div\u003e\n      \u003cdiv class=\"ttb-entry\"\u003e\n        \u003cdiv class=\"ttb-entry-title\"\u003e🏆 TOP 5 진입! 이름을 남겨 주세요\u003c/div\u003e\n        \u003cdiv class=\"ttb-entry-row\"\u003e\n          \u003cinput type=\"text\" class=\"ttb-name\" maxlength=\"10\" placeholder=\"이름 (최대 10자)\" autocomplete=\"nickname\"\u003e\n          \u003cbutton type=\"button\" class=\"ttb-small ttb-submit\"\u003e등록\u003c/button\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ttb-msg\"\u003e\u003c/div\u003e\n      \u003cbutton type=\"button\" class=\"ttb-btn ttb-restart\"\u003e다시 하기\u003c/button\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-tray\"\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-slot\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-foot\"\u003e\n    \u003cspan\u003e블록을 끌어다 놓거나, 눌러서 고른 뒤 판을 누르세요\u003c/span\u003e\n    \u003cbutton type=\"button\" class=\"ttb-small ttb-restart\"\u003e새 게임\u003c/button\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"ttb-lb\"\u003e\n    \u003cdiv class=\"ttb-lb-head\"\u003e\u003cspan\u003e🏆 명예의 전당 TOP 5\u003c/span\u003e\u003cspan class=\"ttb-lb-status\"\u003e\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"ttb-lb-list\"\u003e\u003c/div\u003e\n  \u003c/div\u003e";
+  if (!document.getElementById('ttb-style')) {
+    var st = document.createElement('style');
+    st.id = 'ttb-style';
+    st.textContent = TTB_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  root.innerHTML = TTB_HTML;
+
+  // 기록판 주소: 구글 앱스 스크립트 웹 앱 URL. 비워 두면 기록판 없이 동작합니다.
+  var LB_URL = ''; // 아이용: 공개 기록판·이름 입력 끔
+
+  var N = 8, GAP = 3;
+  var COLORS = ['#38bdf8', '#a78bfa', '#f472b6', '#fb923c', '#facc15', '#4ade80', '#2dd4bf', '#f87171'];
+  var DEFS = [
+    'X', 'XX', 'X|X', 'XXX', 'X|X|X', 'XXXX', 'X|X|X|X', 'XXXXX', 'X|X|X|X|X',
+    'XX|XX', 'XXX|XXX|XXX', 'XXX|XXX', 'XX|XX|XX',
+    'XX|X.', 'XX|.X', 'X.|XX', '.X|XX',
+    'XXX|X..|X..', 'XXX|..X|..X', 'X..|X..|XXX', '..X|..X|XXX',
+    'XXX|.X.', '.X.|XXX', 'X.|XX|X.', '.X|XX|.X',
+    'XX.|.XX', '.XX|XX.', 'X.|XX|.X', '.X|XX|X.',
+    'XXX|X..', 'XXX|..X', 'X..|XXX', '..X|XXX',
+    'XX|X.|X.', 'XX|.X|.X', 'X.|X.|XX', '.X|.X|XX'
+  ];
+  var SHAPES = DEFS.map(function (def) {
+    var rows = def.split('|'), list = [], w = 0;
+    rows.forEach(function (row, r) {
+      w = Math.max(w, row.length);
+      for (var c = 0; c < row.length; c++) if (row.charAt(c) === 'X') list.push([r, c]);
+    });
+    return { cells: list, h: rows.length, w: w };
+  });
+
+  var boardEl = root.querySelector('.ttb-board');
+  var wrapEl = root.querySelector('.ttb-wrap');
+  var overEl = root.querySelector('.ttb-over');
+  var nowEl = root.querySelector('.ttb-now');
+  var bestEl = root.querySelector('.ttb-best');
+  var finalEl = root.querySelector('.ttb-final');
+  var slots = [].slice.call(root.querySelectorAll('.ttb-slot'));
+  var entryEl = root.querySelector('.ttb-entry');
+  var nameEl = root.querySelector('.ttb-name');
+  var submitEl = root.querySelector('.ttb-submit');
+  var msgEl = root.querySelector('.ttb-msg');
+  var lbEl = root.querySelector('.ttb-lb');
+  var lbListEl = root.querySelector('.ttb-lb-list');
+  var lbStatusEl = root.querySelector('.ttb-lb-status');
+
+  var grid, tray, score, combo, moves, best = 0, selected = null, drag = null, busy = false, preview = [];
+  var top5 = [], lbLoaded = false, sending = false, myEntry = null;
+  try { best = parseInt(localStorage.getItem('ttb-best'), 10) || 0; } catch (e) {}
+
+  var cells = [];
+  for (var i = 0; i < N * N; i++) {
+    var d = document.createElement('div');
+    d.className = 'ttb-cell';
+    boardEl.appendChild(d);
+    cells.push(d);
+  }
+
+  function cellAt(r, c) { return cells[r * N + c]; }
+  function rand(n) { return Math.floor(Math.random() * n); }
+  function randPiece() { return { s: SHAPES[rand(SHAPES.length)], color: COLORS[rand(COLORS.length)] }; }
+
+  function fits(s, r, c) {
+    for (var k = 0; k < s.cells.length; k++) {
+      var rr = r + s.cells[k][0], cc = c + s.cells[k][1];
+      if (rr < 0 || cc < 0 || rr >= N || cc >= N || grid[rr][cc]) return false;
+    }
+    return true;
+  }
+  function fitsAnywhere(s) {
+    for (var r = 0; r <= N - s.h; r++) for (var c = 0; c <= N - s.w; c++) if (fits(s, r, c)) return true;
+    return false;
+  }
+  function findLines(g) {
+    var rows = [], cols = [], r, c, full;
+    for (r = 0; r < N; r++) { full = true; for (c = 0; c < N; c++) if (!g[r][c]) { full = false; break; } if (full) rows.push(r); }
+    for (c = 0; c < N; c++) { full = true; for (r = 0; r < N; r++) if (!g[r][c]) { full = false; break; } if (full) cols.push(c); }
+    return { rows: rows, cols: cols };
+  }
+
+  function renderBoard() {
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var el = cellAt(r, c), v = grid[r][c];
+      el.className = 'ttb-cell' + (v ? ' ttb-on' : '');
+      if (v) el.style.setProperty('--c', v); else el.style.removeProperty('--c');
+    }
+    preview = [];
+  }
+
+  function pieceEl(p, size, gap) {
+    var el = document.createElement('div'), map = {};
+    el.className = 'ttb-piece';
+    el.style.gridTemplateColumns = 'repeat(' + p.s.w + ', ' + size + 'px)';
+    el.style.gridAutoRows = size + 'px';
+    el.style.gap = gap + 'px';
+    p.s.cells.forEach(function (x) { map[x[0] + ',' + x[1]] = true; });
+    for (var r = 0; r < p.s.h; r++) for (var c = 0; c < p.s.w; c++) {
+      var d = document.createElement('div');
+      if (map[r + ',' + c]) { d.className = 'ttb-pc'; d.style.setProperty('--c', p.color); }
+      else d.className = 'ttb-gap';
+      el.appendChild(d);
+    }
+    return el;
+  }
+
+  function renderTray() {
+    slots.forEach(function (sl, i) {
+      sl.innerHTML = '';
+      sl.className = 'ttb-slot';
+      var p = tray[i];
+      if (!p) return;
+      var size = Math.max(10, Math.min(18, Math.floor((sl.clientWidth - 16) / 5)));
+      sl.appendChild(pieceEl(p, size, 2));
+      if (!fitsAnywhere(p.s)) sl.className += ' ttb-nofit';
+      if (selected === i) sl.className += ' ttb-sel';
+    });
+  }
+
+  function refill() {
+    var t;
+    for (var k = 0; k < 20; k++) {
+      t = [randPiece(), randPiece(), randPiece()];
+      if (t.some(function (p) { return fitsAnywhere(p.s); })) break;
+    }
+    tray = t;
+    renderTray();
+  }
+
+  function updateScore() {
+    nowEl.textContent = score;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('ttb-best', String(best)); } catch (e) {}
+    }
+    bestEl.textContent = best;
+  }
+
+  function newGame() {
+    grid = [];
+    for (var r = 0; r < N; r++) { grid.push([]); for (var c = 0; c < N; c++) grid[r].push(null); }
+    score = 0; combo = 0; moves = 0; selected = null; busy = false;
+    overEl.className = 'ttb-over';
+    entryEl.className = 'ttb-entry';
+    msgEl.className = 'ttb-msg';
+    renderBoard();
+    updateScore();
+    refill();
+  }
+
+  function clearPreview() {
+    preview.forEach(function (el) {
+      el.classList.remove('ttb-ghost', 'ttb-will');
+      if (!el.classList.contains('ttb-on')) el.style.removeProperty('--c');
+    });
+    preview = [];
+  }
+
+  function showPreview(p, r, c) {
+    clearPreview();
+    var tmp = grid.map(function (row) { return row.slice(); });
+    p.s.cells.forEach(function (x) {
+      var el = cellAt(r + x[0], c + x[1]);
+      el.classList.add('ttb-ghost');
+      el.style.setProperty('--c', p.color);
+      preview.push(el);
+      tmp[r + x[0]][c + x[1]] = p.color;
+    });
+    var L = findLines(tmp);
+    function mark(rr, cc) {
+      var el = cellAt(rr, cc);
+      if (!el.classList.contains('ttb-will')) { el.classList.add('ttb-will'); preview.push(el); }
+    }
+    L.rows.forEach(function (rr) { for (var cc = 0; cc < N; cc++) mark(rr, cc); });
+    L.cols.forEach(function (cc) { for (var rr = 0; rr < N; rr++) mark(rr, cc); });
+  }
+
+  function toast(main, sub) {
+    var t = document.createElement('div');
+    t.className = 'ttb-toast';
+    t.textContent = main;
+    if (sub) { var s = document.createElement('small'); s.textContent = sub; t.appendChild(s); }
+    wrapEl.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 900);
+  }
+
+  function place(i, r, c) {
+    var p = tray[i];
+    busy = true;
+    clearPreview();
+    p.s.cells.forEach(function (x) { grid[r + x[0]][c + x[1]] = p.color; });
+    tray[i] = null;
+    selected = null;
+    moves++;
+    score += p.s.cells.length;
+    renderBoard();
+    renderTray();
+    var L = findLines(grid), n = L.rows.length + L.cols.length;
+    if (n) {
+      combo++;
+      var gain = 10 * n * (n + 1) / 2 * combo;
+      score += gain;
+      var hit = {};
+      L.rows.forEach(function (rr) { for (var cc = 0; cc < N; cc++) hit[rr * N + cc] = true; });
+      L.cols.forEach(function (cc) { for (var rr = 0; rr < N; rr++) hit[rr * N + cc] = true; });
+      Object.keys(hit).forEach(function (k) { cells[k].classList.add('ttb-clear'); });
+      toast((n > 1 ? n + '줄! ' : '') + '+' + gain, combo > 1 ? '콤보 x' + combo : '');
+      updateScore();
+      setTimeout(function () {
+        Object.keys(hit).forEach(function (k) { grid[Math.floor(k / N)][k % N] = null; });
+        renderBoard();
+        afterMove();
+      }, 280);
+    } else {
+      combo = 0;
+      updateScore();
+      afterMove();
+    }
+  }
+
+  function afterMove() {
+    busy = false;
+    if (tray.every(function (p) { return !p; })) refill(); else renderTray();
+    var canMove = tray.some(function (p) { return p && fitsAnywhere(p.s); });
+    if (!canMove) gameOver();
+  }
+
+  function gameOver() {
+    finalEl.textContent = score;
+    overEl.className = 'ttb-over ttb-show';
+    if (!LB_URL || !lbLoaded) return;
+    if (qualifies(score)) {
+      entryEl.className = 'ttb-entry ttb-show';
+      try { nameEl.value = localStorage.getItem('ttb-name') || ''; } catch (e) {}
+      setTimeout(function () { try { nameEl.focus({ preventScroll: true }); } catch (e) {} }, 50);
+    }
+  }
+
+  // ===== 기록판 =====
+  function qualifies(s) {
+    return s > 0 && (top5.length < 5 || s > top5[top5.length - 1].score);
+  }
+
+  function setMsg(text) {
+    msgEl.textContent = text;
+    msgEl.className = text ? 'ttb-msg ttb-show' : 'ttb-msg';
+  }
+
+  function renderLb() {
+    lbListEl.innerHTML = '';
+    if (!top5.length) {
+      var empty = document.createElement('div');
+      empty.className = 'ttb-lb-row ttb-lb-empty';
+      empty.textContent = '아직 기록이 없어요. 첫 주인공이 되어 보세요!';
+      lbListEl.appendChild(empty);
+      return;
+    }
+    var meMarked = false;
+    top5.forEach(function (row, i) {
+      var el = document.createElement('div');
+      el.className = 'ttb-lb-row';
+      if (!meMarked && myEntry && row.name === myEntry.name && row.score === myEntry.score) { el.className += ' ttb-me'; meMarked = true; }
+      var rank = document.createElement('span'); rank.className = 'ttb-lb-rank'; rank.textContent = i + 1;
+      var name = document.createElement('span'); name.className = 'ttb-lb-name'; name.textContent = row.name;
+      var sc = document.createElement('span'); sc.className = 'ttb-lb-score'; sc.textContent = Number(row.score).toLocaleString('ko-KR');
+      el.appendChild(rank); el.appendChild(name); el.appendChild(sc);
+      lbListEl.appendChild(el);
+    });
+  }
+
+  function loadLb() {
+    if (!LB_URL) return;
+    lbEl.className = 'ttb-lb ttb-show';
+    lbStatusEl.textContent = '불러오는 중…';
+    fetch(LB_URL).then(function (r) { return r.json(); }).then(function (d) {
+      top5 = (d && d.top) || [];
+      lbLoaded = true;
+      lbStatusEl.textContent = '';
+      renderLb();
+    }).catch(function () {
+      lbStatusEl.textContent = '불러오지 못했어요';
+    });
+  }
+
+  var ERRORS = {
+    name: '이름을 입력해 주세요.',
+    too_fast: '잠시 후 다시 등록해 주세요.',
+    busy: '등록이 몰려 있어요. 잠시 후 다시 시도해 주세요.',
+    not_ranked: '아쉽게도 그 사이 순위가 바뀌어 TOP 5 밖이에요.',
+    score: '점수를 확인할 수 없어 등록하지 못했어요.'
+  };
+
+  function submitScore() {
+    if (sending) return;
+    var name = nameEl.value.replace(/\s+/g, ' ').trim().slice(0, 10);
+    if (!name) { setMsg(ERRORS.name); nameEl.focus(); return; }
+    sending = true;
+    submitEl.disabled = true;
+    setMsg('등록하는 중…');
+    try { localStorage.setItem('ttb-name', name); } catch (e) {}
+    var payload = { name: name, score: score, moves: moves };
+    fetch(LB_URL, { method: 'POST', body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.top) { top5 = d.top; }
+        if (d && d.ok) {
+          myEntry = { name: name, score: score };
+          entryEl.className = 'ttb-entry';
+          setMsg('등록 완료! 아래 기록판을 확인해 보세요.');
+        } else {
+          setMsg(ERRORS[d && d.error] || '등록하지 못했어요. 잠시 후 다시 시도해 주세요.');
+          if (d && d.error === 'not_ranked') entryEl.className = 'ttb-entry';
+        }
+        renderLb();
+      })
+      .catch(function () { setMsg('연결에 실패했어요. 잠시 후 다시 시도해 주세요.'); })
+      .then(function () { sending = false; submitEl.disabled = false; });
+  }
+
+  submitEl.addEventListener('click', submitScore);
+  nameEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitScore(); }
+  });
+
+  function stepPx() { return cells[0].getBoundingClientRect().width + GAP; }
+
+  // 드래그
+  function startDrag(i, e) {
+    var p = tray[i], size = cells[0].getBoundingClientRect().width;
+    var el = pieceEl(p, size, GAP);
+    el.className += ' ttb-float';
+    el.style.visibility = 'hidden';
+    root.appendChild(el);
+    drag = {
+      i: i, p: p, el: el, step: size + GAP,
+      lift: e.pointerType === 'mouse' ? 0 : size * 1.6,
+      x0: e.clientX, y0: e.clientY, moved: false, r: null, c: null
+    };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
+
+  function onMove(e) {
+    if (!drag) return;
+    e.preventDefault();
+    if (!drag.moved) {
+      if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 6) return;
+      drag.moved = true;
+      drag.el.style.visibility = 'visible';
+      selected = null;
+      renderTray();
+      slots[drag.i].className += ' ttb-dim';
+    }
+    var p = drag.p;
+    var wpx = p.s.w * drag.step - GAP, hpx = p.s.h * drag.step - GAP;
+    var left = e.clientX - wpx / 2, top = e.clientY - hpx / 2 - drag.lift;
+    drag.el.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
+    var o = cells[0].getBoundingClientRect();
+    var c = Math.round((left - o.left) / drag.step), r = Math.round((top - o.top) / drag.step);
+    if (fits(p.s, r, c)) {
+      if (r !== drag.r || c !== drag.c) { drag.r = r; drag.c = c; showPreview(p, r, c); }
+    } else if (drag.r !== null) {
+      drag.r = null; drag.c = null; clearPreview();
+    }
+  }
+
+  function endDrag() {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    if (drag && drag.el.parentNode) drag.el.parentNode.removeChild(drag.el);
+    var d = drag;
+    drag = null;
+    return d;
+  }
+
+  function onUp() {
+    var d = endDrag();
+    if (!d) return;
+    if (!d.moved) {
+      selected = (selected === d.i) ? null : d.i;
+      clearPreview();
+      renderTray();
+      return;
+    }
+    if (d.r !== null && !busy) place(d.i, d.r, d.c);
+    else { clearPreview(); renderTray(); }
+  }
+
+  function onCancel() { endDrag(); clearPreview(); renderTray(); }
+
+  slots.forEach(function (sl, i) {
+    sl.addEventListener('pointerdown', function (e) {
+      if (busy || drag || !tray[i] || (e.button && e.button !== 0)) return;
+      e.preventDefault();
+      startDrag(i, e);
+    });
+  });
+
+  // 눌러서 고르고 판을 눌러 놓기
+  function targetFrom(e, p) {
+    var o = cells[0].getBoundingClientRect(), step = stepPx();
+    var col = Math.floor((e.clientX - o.left + GAP / 2) / step), row = Math.floor((e.clientY - o.top + GAP / 2) / step);
+    var r = row - Math.floor((p.s.h - 1) / 2), c = col - Math.floor((p.s.w - 1) / 2);
+    return fits(p.s, r, c) ? [r, c] : null;
+  }
+  boardEl.addEventListener('pointermove', function (e) {
+    if (drag || busy || selected === null || !tray[selected]) return;
+    var t = targetFrom(e, tray[selected]);
+    if (t) showPreview(tray[selected], t[0], t[1]); else clearPreview();
+  });
+  boardEl.addEventListener('pointerleave', function () { if (!drag) clearPreview(); });
+  boardEl.addEventListener('pointerdown', function (e) {
+    if (drag || busy || selected === null || !tray[selected]) return;
+    e.preventDefault();
+    var t = targetFrom(e, tray[selected]);
+    if (t) place(selected, t[0], t[1]);
+  });
+
+  [].slice.call(root.querySelectorAll('.ttb-restart')).forEach(function (b) {
+    b.addEventListener('click', newGame);
+  });
+  window.addEventListener('resize', function () { if (tray) renderTray(); });
+
+  newGame();
+  loadLb();
+})();
+</script>
+</div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>

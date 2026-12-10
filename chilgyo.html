@@ -38,7 +38,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   var root = document.getElementById('ttc-game');
   if (!root || !window.Matter) { return; }
   // 게임 화면(HTML)과 스타일을 이 스크립트가 직접 넣는다
-  root.innerHTML = "  <div class=\"cg-modes\">\n    <button type=\"button\" class=\"cg-mode-1 cg-primary\" aria-pressed=\"true\">1인 · 높이 쌓기</button>\n    <button type=\"button\" class=\"cg-mode-2\" aria-pressed=\"false\">2인 대전</button>\n  </div>\n  <div class=\"cg-top\">\n    <div class=\"cg-stat\">높이<b class=\"cg-score-now\">0</b></div>\n    <div class=\"cg-stat\">최고<b class=\"cg-score-best\">0</b></div>\n    <div class=\"cg-next-wrap\">다음 조각<canvas class=\"cg-next\" width=\"70\" height=\"70\"></canvas></div>\n  </div>\n  <div class=\"cg-stage\">\n    <canvas class=\"cg-canvas\" tabindex=\"0\" aria-label=\"칠교쌓기 게임 화면\"></canvas>\n    <canvas class=\"cg-mini\" aria-label=\"쌓은 탑 전체 미니맵\"></canvas>\n  </div>\n  <p class=\"cg-turn\"></p>\n  <p class=\"cg-msg\"></p>\n  <div class=\"cg-btns\">\n    <button type=\"button\" class=\"cg-sound\" style=\"flex:0 0 56px;font-size:18px;padding:12px 4px;\" aria-label=\"효과음 끄기\">🔊</button><button type=\"button\" class=\"cg-drop cg-primary\">↓ 낙하</button>\n    <button type=\"button\" class=\"cg-restart\">다시 시작</button>\n  </div>\n  <p class=\"cg-help\">블록은 위에서 무작위 방향(90도 단위)으로 나옵니다. 화면을 누른 채 좌우로 끌고, 떨어뜨릴 자리에서 손을 떼면 블록이 떨어집니다. 낙하 버튼이나 스페이스바로도 떨어뜨릴 수 있습니다. 왼쪽 위 미니맵에서 쌓은 탑 전체를 볼 수 있습니다. 블록끼리는 미끄러지고, 바닥에 닿은 블록은 미끄러지지 않습니다. 정사각형이 잠깐이라도 만들어지면 그 블록들은 하나의 정사각형 블록으로 찰싹 붙습니다. 목표는 가능한 높이 쌓는 것입니다. 블록은 책상 위에 쌓습니다. 책상 끝에서 떨어지면 낭떠러지로 떨어진 것이라 게임이 끝납니다. 2인 대전은 위의 2인 대전 버튼을 누르면 됩니다. 블록을 떨어뜨리면 차례가 상대에게 넘어가고, 상대가 다음 블록을 떨어뜨리기 전에 내가 떨어뜨린 블록이 책상 밑으로 떨어지면 내가 집니다.</p>";
+  root.innerHTML = "  <div class=\"cg-modes\">\n    <button type=\"button\" class=\"cg-mode-1 cg-primary\" aria-pressed=\"true\">1인 · 높이 쌓기</button>\n    <button type=\"button\" class=\"cg-mode-2\" aria-pressed=\"false\">2인 대전</button>\n  </div>\n  <div class=\"cg-top\">\n    <div class=\"cg-stat\">높이<b class=\"cg-score-now\">0</b></div>\n    <div class=\"cg-stat\">최고<b class=\"cg-score-best\">0</b></div>\n    <div class=\"cg-next-wrap\">다음 조각<canvas class=\"cg-next\" width=\"70\" height=\"70\"></canvas></div>\n  </div>\n  <div class=\"cg-stage\">\n    <canvas class=\"cg-canvas\" tabindex=\"0\" aria-label=\"칠교쌓기 게임 화면\"></canvas>\n    <canvas class=\"cg-mini\" aria-label=\"쌓은 탑 전체 미니맵\"></canvas>\n  </div>\n  <p class=\"cg-turn\"></p>\n  <p class=\"cg-msg\"></p>\n  <div class=\"cg-btns\">\n    <button type=\"button\" class=\"cg-sound\" style=\"flex:0 0 56px;font-size:18px;padding:12px 4px;\" aria-label=\"효과음 끄기\">🔊</button><button type=\"button\" class=\"cg-drop cg-primary\">↓ 낙하</button>\n    <button type=\"button\" class=\"cg-restart\">다시 시작</button>\n  </div>\n  <p class=\"cg-help\">블록은 위에서 무작위 방향(90도 단위)으로 나옵니다. 화면을 누른 채 좌우로 끌고, 누르고 있는 동안 블록이 시계방향으로 5도씩 돕니다. 떨어뜨릴 자리에서 손을 떼면 블록이 떨어집니다. 낙하 버튼이나 스페이스바로도 떨어뜨릴 수 있습니다. 왼쪽 위 미니맵에서 쌓은 탑 전체를 볼 수 있습니다. 블록끼리는 미끄러지고, 바닥에 닿은 블록은 미끄러지지 않습니다. 정사각형이 잠깐이라도 만들어지면 그 블록들은 하나의 정사각형 블록으로 찰싹 붙습니다. 목표는 가능한 높이 쌓는 것입니다. 블록은 책상 위에 쌓습니다. 책상 끝에서 떨어지면 낭떠러지로 떨어진 것이라 게임이 끝납니다. 2인 대전은 위의 2인 대전 버튼을 누르면 됩니다. 블록을 떨어뜨리면 차례가 상대에게 넘어가고, 상대가 다음 블록을 떨어뜨리기 전에 내가 떨어뜨린 블록이 책상 밑으로 떨어지면 내가 집니다.</p>";
   var styleEl = document.createElement('style');
   styleEl.textContent = "\n#ttc-game { max-width: 440px; margin: 0 auto; padding: 12px; box-sizing: border-box; font-family: \"Noto Sans KR\", system-ui, -apple-system, sans-serif; color: #2b2b2b; background: #fbf7ee; border-radius: 14px; }\n#ttc-game * { box-sizing: border-box; }\n#ttc-game .cg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }\n#ttc-game .cg-stat { font-size: 13px; color: #555; line-height: 1.4; }\n#ttc-game .cg-stat b { display: block; font-size: 24px; color: #2b2b2b; font-variant-numeric: tabular-nums; }\n#ttc-game .cg-next-wrap { text-align: center; font-size: 12px; color: #555; }\n#ttc-game .cg-next { display: block; width: 70px; height: 70px; background: #fffdf7; border: 1px solid #e6dcc6; border-radius: 10px; }\n#ttc-game .cg-stage { position: relative; margin-top: 10px; }\n#ttc-game .cg-mini { position: absolute; top: 8px; left: 8px; pointer-events: none; border: 1px solid #e6dcc6; border-radius: 8px; background: rgba(255,253,247,0.92); }\n#ttc-game .cg-canvas { display: block; margin: 0 auto; max-width: 100%; touch-action: none; border-radius: 10px; background: #fffdf7; border: 1px solid #e6dcc6; outline: none; }\n#ttc-game .cg-msg { min-height: 20px; margin: 8px 0 0; font-size: 14px; color: #2b2b2b; text-align: center; }\n#ttc-game .cg-btns { display: flex; gap: 8px; margin-top: 8px; }\n#ttc-game button { flex: 1; font: inherit; font-size: 15px; padding: 12px 8px; border-radius: 10px; border: 1px solid #c9b98f; background: #ffffff; color: #2b2b2b; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }\n#ttc-game button.cg-primary { background: #2f6f5e; border-color: #2f6f5e; color: #ffffff; }\n#ttc-game button.cg-arrow { font-size: 20px; }\n#ttc-game .cg-modes { display: flex; gap: 8px; margin-bottom: 10px; }\n#ttc-game .cg-modes button { font-size: 14px; padding: 8px 6px; }\n#ttc-game .cg-turn { min-height: 22px; margin: 8px 0 0; font-size: 15px; font-weight: 700; text-align: center; }\n#ttc-game p.cg-help { color: #555; font-size: 13px; line-height: 1.6; margin: 10px 0 0; }\n";
   document.head.appendChild(styleEl);
@@ -74,7 +74,9 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   var BASE_DENSITY = 0.0012;        // 질량 = 밀도 × 면적 → 큰 조각이 무겁다
   var LOAD_PUSH = 0.5;              // 위 무게가 한쪽으로 치우칠 때 아래 조각이 밀리는 세기
   var GRAV = 0.001;                 // Matter 기본 중력 (gravity.y × scale)
-  var HOVER_SPEED = 6;              // 좌우 버튼 한 번에 움직이는 px
+  var HOVER_SPEED = 6;              // 키보드 좌우 한 번에 움직이는 px
+  var ROT_MS = 70;                  // 누르고 있을 때 5도 회전하는 간격
+  var ROT_DEG = 5;                  // 한 번에 시계방향으로 도는 각도
   var BEST_KEY = 'chilgyo-best-height';
   var MINI_W = 84, MINI_H = 170;    // 미니맵 크기 (CSS px)
   var CAM_EDGE = 0.35;              // 탑 윗면이 화면 위에서 이 비율보다 위로 올라가면 화면을 올린다
@@ -158,6 +160,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   var bag = [];
   var upcoming = null;
   var dragId = null;      // 화면을 끌고 있는 포인터 id
+  var dragT = 0;          // 누르고 있던 시간 (회전 간격 계산)
   var acc = 0;
   var lastT = 0;
   var camTarget = 0;      // 화면 맨 윗줄의 월드 y (탑이 높아질수록 줄어든다, 내려가지는 않는다)
@@ -276,6 +279,20 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     b.setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
   }
 
+  // 시계방향으로 deg도 돌린다. 다른 블록이나 책상 밖으로 나가면 돌리지 않는다
+  function tryRotate(deg) {
+    if (!active) return false;
+    var b = active.body;
+    var old = b.angle;
+    Body.setAngle(b, old + deg * Math.PI / 180);
+    if (hits(b) || b.bounds.min.x < 0 || b.bounds.max.x > W) {
+      Body.setAngle(b, old);
+      return false;
+    }
+    active.deg = ((active.deg || 0) + deg) % 360;
+    return true;
+  }
+
   // ---- 등장 / 낙하 ----
   // 새 블록은 무작위 방향(0, 90, 180, 270도)으로 위에 떠서 나온다
   function spawn() {
@@ -292,7 +309,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
       gameOver('블록이 쌓인 곳에 막혔어요', mode === '2p' ? 1 - turn : undefined);
       return;
     }
-    active = { body: body, def: def, owner: turn };
+    active = { body: body, def: def, owner: turn, deg: 0 };
   }
 
   function drop() {
@@ -588,6 +605,15 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     Engine.update(engine, stepMs);
     if (phase !== 'run') return;
 
+    // 화면을 누르고 있는 동안 떨어질 블록이 5도씩 시계방향으로 돈다
+    if (active && dragId !== null) {
+      dragT += stepMs;
+      while (dragT >= ROT_MS) {
+        dragT -= ROT_MS;
+        tryRotate(ROT_DEG);
+      }
+    }
+
     updateCamera();
 
     // 떨어질 블록이 없으면, 정해진 간격마다 새 블록을 준비한다
@@ -793,6 +819,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     dragId = e.pointerId;
+    dragT = 0;
     aimTo(localX(e));
   });
   canvas.addEventListener('pointermove', function (e) {
@@ -812,6 +839,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     if (phase !== 'run' || !active) return;
     if (e.key === 'ArrowLeft') { moveBy(-HOVER_SPEED); e.preventDefault(); }
     else if (e.key === 'ArrowRight') { moveBy(HOVER_SPEED); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { tryRotate(ROT_DEG); e.preventDefault(); }
     else if (e.key === ' ' || e.key === 'ArrowDown') { drop(); e.preventDefault(); }
   });
 
@@ -855,7 +883,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
       Body: Body, landed: function () { return landed; }, engine: engine,
       state: function () {
         return { phase: phase, height: currentHeight(), best: best, landed: landed.length,
-          activeX: active ? active.body.position.x : null,
+          activeX: active ? active.body.position.x : null, activeDeg: active ? active.deg : null,
           mode: mode, turn: turn, winner: winner, dropCount: dropCount,
           camTarget: Math.round(camTarget), camDisplay: Math.round(camDisplay),
           merged: landed.filter(function (b) { return b.cgDef === MERGED_DEF; }).length };

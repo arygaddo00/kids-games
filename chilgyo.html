@@ -38,7 +38,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   var root = document.getElementById('ttc-game');
   if (!root || !window.Matter) { return; }
   // 게임 화면(HTML)과 스타일을 이 스크립트가 직접 넣는다
-  root.innerHTML = "  <div class=\"cg-modes\">\n    <button type=\"button\" class=\"cg-mode-1 cg-primary\" aria-pressed=\"true\">1인 · 높이 쌓기</button>\n    <button type=\"button\" class=\"cg-mode-2\" aria-pressed=\"false\">2인 대전</button>\n  </div>\n  <div class=\"cg-top\">\n    <div class=\"cg-stat\">높이<b class=\"cg-score-now\">0</b></div>\n    <div class=\"cg-stat\">최고<b class=\"cg-score-best\">0</b></div>\n    <div class=\"cg-next-wrap\">다음 조각<canvas class=\"cg-next\" width=\"70\" height=\"70\"></canvas></div>\n  </div>\n  <div class=\"cg-stage\">\n    <canvas class=\"cg-canvas\" tabindex=\"0\" aria-label=\"칠교쌓기 게임 화면\"></canvas>\n    <canvas class=\"cg-mini\" aria-label=\"쌓은 탑 전체 미니맵\"></canvas>\n  </div>\n  <p class=\"cg-turn\"></p>\n  <p class=\"cg-msg\"></p>\n  <div class=\"cg-btns\">\n    <button type=\"button\" class=\"cg-drop cg-primary\">↓ 낙하</button>\n    <button type=\"button\" class=\"cg-restart\">다시 시작</button>\n  </div>\n  <p class=\"cg-help\">블록은 위에서 무작위 방향(90도 단위)으로 나옵니다. 화면을 누른 채 좌우로 끌고, 떨어뜨릴 자리에서 손을 떼면 블록이 떨어집니다. 낙하 버튼이나 스페이스바로도 떨어뜨릴 수 있습니다. 왼쪽 위 미니맵에서 쌓은 탑 전체를 볼 수 있습니다. 블록끼리는 미끄러지고, 바닥에 닿은 블록은 미끄러지지 않습니다. 정사각형이 잠깐이라도 만들어지면 그 블록들은 하나의 정사각형 블록으로 찰싹 붙습니다. 목표는 가능한 높이 쌓는 것입니다. 블록은 책상 위에 쌓습니다. 책상 끝에서 떨어지면 낭떠러지로 떨어진 것이라 게임이 끝납니다. 2인 대전은 위의 2인 대전 버튼을 누르면 됩니다. 블록을 떨어뜨리면 차례가 상대에게 넘어가고, 상대가 다음 블록을 떨어뜨리기 전에 내가 떨어뜨린 블록이 책상 밑으로 떨어지면 내가 집니다.</p>";
+  root.innerHTML = "  <div class=\"cg-modes\">\n    <button type=\"button\" class=\"cg-mode-1 cg-primary\" aria-pressed=\"true\">1인 · 높이 쌓기</button>\n    <button type=\"button\" class=\"cg-mode-2\" aria-pressed=\"false\">2인 대전</button>\n  </div>\n  <div class=\"cg-top\">\n    <div class=\"cg-stat\">높이<b class=\"cg-score-now\">0</b></div>\n    <div class=\"cg-stat\">최고<b class=\"cg-score-best\">0</b></div>\n    <div class=\"cg-next-wrap\">다음 조각<canvas class=\"cg-next\" width=\"70\" height=\"70\"></canvas></div>\n  </div>\n  <div class=\"cg-stage\">\n    <canvas class=\"cg-canvas\" tabindex=\"0\" aria-label=\"칠교쌓기 게임 화면\"></canvas>\n    <canvas class=\"cg-mini\" aria-label=\"쌓은 탑 전체 미니맵\"></canvas>\n  </div>\n  <p class=\"cg-turn\"></p>\n  <p class=\"cg-msg\"></p>\n  <div class=\"cg-btns\">\n    <button type=\"button\" class=\"cg-sound\" style=\"flex:0 0 56px;font-size:18px;padding:12px 4px;\" aria-label=\"효과음 끄기\">🔊</button><button type=\"button\" class=\"cg-drop cg-primary\">↓ 낙하</button>\n    <button type=\"button\" class=\"cg-restart\">다시 시작</button>\n  </div>\n  <p class=\"cg-help\">블록은 위에서 무작위 방향(90도 단위)으로 나옵니다. 화면을 누른 채 좌우로 끌고, 떨어뜨릴 자리에서 손을 떼면 블록이 떨어집니다. 낙하 버튼이나 스페이스바로도 떨어뜨릴 수 있습니다. 왼쪽 위 미니맵에서 쌓은 탑 전체를 볼 수 있습니다. 블록끼리는 미끄러지고, 바닥에 닿은 블록은 미끄러지지 않습니다. 정사각형이 잠깐이라도 만들어지면 그 블록들은 하나의 정사각형 블록으로 찰싹 붙습니다. 목표는 가능한 높이 쌓는 것입니다. 블록은 책상 위에 쌓습니다. 책상 끝에서 떨어지면 낭떠러지로 떨어진 것이라 게임이 끝납니다. 2인 대전은 위의 2인 대전 버튼을 누르면 됩니다. 블록을 떨어뜨리면 차례가 상대에게 넘어가고, 상대가 다음 블록을 떨어뜨리기 전에 내가 떨어뜨린 블록이 책상 밑으로 떨어지면 내가 집니다.</p>";
   var styleEl = document.createElement('style');
   styleEl.textContent = "\n#ttc-game { max-width: 440px; margin: 0 auto; padding: 12px; box-sizing: border-box; font-family: \"Noto Sans KR\", system-ui, -apple-system, sans-serif; color: #2b2b2b; background: #fbf7ee; border-radius: 14px; }\n#ttc-game * { box-sizing: border-box; }\n#ttc-game .cg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }\n#ttc-game .cg-stat { font-size: 13px; color: #555; line-height: 1.4; }\n#ttc-game .cg-stat b { display: block; font-size: 24px; color: #2b2b2b; font-variant-numeric: tabular-nums; }\n#ttc-game .cg-next-wrap { text-align: center; font-size: 12px; color: #555; }\n#ttc-game .cg-next { display: block; width: 70px; height: 70px; background: #fffdf7; border: 1px solid #e6dcc6; border-radius: 10px; }\n#ttc-game .cg-stage { position: relative; margin-top: 10px; }\n#ttc-game .cg-mini { position: absolute; top: 8px; left: 8px; pointer-events: none; border: 1px solid #e6dcc6; border-radius: 8px; background: rgba(255,253,247,0.92); }\n#ttc-game .cg-canvas { display: block; margin: 0 auto; max-width: 100%; touch-action: none; border-radius: 10px; background: #fffdf7; border: 1px solid #e6dcc6; outline: none; }\n#ttc-game .cg-msg { min-height: 20px; margin: 8px 0 0; font-size: 14px; color: #2b2b2b; text-align: center; }\n#ttc-game .cg-btns { display: flex; gap: 8px; margin-top: 8px; }\n#ttc-game button { flex: 1; font: inherit; font-size: 15px; padding: 12px 8px; border-radius: 10px; border: 1px solid #c9b98f; background: #ffffff; color: #2b2b2b; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }\n#ttc-game button.cg-primary { background: #2f6f5e; border-color: #2f6f5e; color: #ffffff; }\n#ttc-game button.cg-arrow { font-size: 20px; }\n#ttc-game .cg-modes { display: flex; gap: 8px; margin-bottom: 10px; }\n#ttc-game .cg-modes button { font-size: 14px; padding: 8px 6px; }\n#ttc-game .cg-turn { min-height: 22px; margin: 8px 0 0; font-size: 15px; font-weight: 700; text-align: center; }\n#ttc-game p.cg-help { color: #555; font-size: 13px; line-height: 1.6; margin: 10px 0 0; }\n";
   document.head.appendChild(styleEl);
@@ -224,6 +224,58 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     moveBy(x - active.body.position.x);
   }
 
+  // ---- 효과음: 파일 없이 Web Audio로 만든다. 아이폰은 화면을 한 번 눌러야 소리가 난다 ----
+  var SOUND_KEY = 'chilgyo-sound';
+  var soundOn = readSoundPref();
+  var audioCtx = null;
+  function readSoundPref() {
+    try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { return true; }
+  }
+  function ensureAudio() {
+    if (!audioCtx) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      } catch (e) { return null; }
+    }
+    if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+    return audioCtx;
+  }
+  // 작은 스피커에서도 들리도록 삼각파 + 한 옥타브 위 배음을 함께 낸다
+  function tone(freq, dur, vol, delay, slideTo) {
+    if (!soundOn) return;
+    var ac = ensureAudio();
+    if (!ac) return;
+    var t = ac.currentTime + (delay || 0);
+    [[1, vol], [2, vol * 0.35]].forEach(function (h) {
+      var osc = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * h[0], t);
+      if (slideTo) { osc.frequency.exponentialRampToValueAtTime(slideTo * h[0], t + dur); }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(h[1], t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g);
+      g.connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    });
+  }
+  var SFX = {
+    drop: function () { tone(220, 0.12, 0.25, 0, 110); },
+    merge: function () { tone(660, 0.12, 0.22); tone(880, 0.18, 0.22, 0.09); tone(1320, 0.25, 0.18, 0.18); },
+    fall: function () { tone(440, 0.6, 0.25, 0, 110); },
+    over: function () { tone(330, 0.2, 0.25); tone(247, 0.2, 0.25, 0.2); tone(165, 0.4, 0.25, 0.4); },
+    win: function () { tone(523, 0.15, 0.25); tone(659, 0.15, 0.25, 0.15); tone(784, 0.3, 0.25, 0.3); }
+  };
+  function updateSoundLabel() {
+    var b = root.querySelector('.cg-sound');
+    if (!b) return;
+    b.textContent = soundOn ? '🔊' : '🔇';
+    b.setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
+  }
+
   // ---- 등장 / 낙하 ----
   // 새 블록은 무작위 방향(0, 90, 180, 270도)으로 위에 떠서 나온다
   function spawn() {
@@ -249,6 +301,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     dragId = null;
     Body.setStatic(b, false);
     Sleeping.set(b, false);
+    SFX.drop();
     dropCount++;
     b.cgOwner = turn;
     b.cgDropNo = dropCount;
@@ -386,6 +439,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
       landed.push(merged);
     });
     wakeAll();
+    SFX.merge();
     setMsg('정사각형이 하나로 합쳐졌어요!');
   }
 
@@ -457,6 +511,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     // 블록이 책상 밑으로 떨어졌으면(낭떠러지)
     var fell = landed.filter(function (b) { return b.bounds.min.y > H + 60; });
     if (!fell.length) return;
+    SFX.fall();
     if (mode !== '2p') {
       gameOver('낭떠러지로 떨어졌어요');
       return;
@@ -483,6 +538,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     if (mode === '1p' && h > best) { best = h; saveBest(); }
     updateHud();
     updateTurnLabel();
+    if (winnerIdx === undefined) { SFX.over(); } else { SFX.win(); }
     var tail = mode === '2p' && winner !== null ? PLAYERS[winner].name + ' 승리! ' : '';
     setMsg(tail + reason + ' · 다시 시작을 누르세요');
   }
@@ -763,6 +819,17 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   btnDrop.addEventListener('click', drop);
   root.querySelector('.cg-mode-1').addEventListener('click', function () { setMode('1p'); });
   root.querySelector('.cg-mode-2').addEventListener('click', function () { setMode('2p'); });
+  root.querySelector('.cg-sound').addEventListener('click', function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) { /* 저장 불가 */ }
+    updateSoundLabel();
+    ensureAudio();
+  });
+  // 아이폰·안드로이드는 사용자가 처음 누른 순간에만 소리를 켤 수 있다
+  ['pointerdown', 'touchend', 'click'].forEach(function (ev) {
+    root.addEventListener(ev, ensureAudio, { passive: true });
+  });
+  updateSoundLabel();
 
 
   // ---- 게임 루프 (고정 시간 간격) ----

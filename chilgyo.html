@@ -68,6 +68,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   var DESK_W = Math.round(W * 0.86);  // 책상 윗면 너비 (화면 폭보다 좌우를 조금 줄인 만큼)
   var LEG = 90;                        // 책상 다리 길이 (책상 윗면 아래로 보이는 부분)
   var SPAWN_TOP = 14;
+  var HOVER_Y = 74;                 // 떨어질 블록의 중심 높이 (화면 맨 위에서, 회전 중심이 움직이지 않게 고정)
   var STEP = 1000 / 60;
   var SPAWN_MS = 3000;              // 새 조각이 나오는 간격 (떨어진 조각과 상관없이)
   var CHECK_STEPS = 6;              // 정사각형 판정 간격 (약 0.1초)
@@ -139,7 +140,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   Composite.add(world, floor);
 
   function physOpts() {
-    return { friction: 0.5, frictionStatic: 0.7, restitution: 0, density: BASE_DENSITY, frictionAir: 0.01, slop: 0.02 };
+    return { friction: 0.5, frictionStatic: 0.7, restitution: 0, density: BASE_DENSITY, frictionAir: 0.002, slop: 0.02, sleepThreshold: 1e9 };
   }
 
   function makeBody(def, x, y) {
@@ -302,7 +303,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     var body = makeBody(def, W / 2, 0);
     Body.setAngle(body, Math.floor(Math.random() * 4) * Math.PI / 2);
     Body.setStatic(body, true);
-    Body.setPosition(body, { x: W / 2, y: body.position.y + (camDisplay + SPAWN_TOP - body.bounds.min.y) });
+    Body.setPosition(body, { x: W / 2, y: camDisplay + HOVER_Y });
     Composite.add(world, body);
     if (hits(body)) {
       Composite.remove(world, body);
@@ -470,6 +471,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
       if (a.cgFloor && !c.cgWall) piece = c;
       else if (c.cgFloor && !a.cgWall) piece = a;
       if (!piece || landed.indexOf(piece) === -1) return;
+      if (Math.abs(piece.angularVelocity) > 0.02) return;   // 넘어가는 중이면 막지 않는다
       Body.setVelocity(piece, { x: 0, y: piece.velocity.y });
     });
   }
@@ -640,7 +642,9 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   // 탑 윗면이 화면 위쪽 경계를 넘을 때만, 한 단계씩 위로 올린다. 내려가지는 않는다
   function updateCamera() {
     // 자리 잡고 멈춘 블록만 기준으로 삼는다 (떨어지는 중인 블록 때문에 흔들리지 않게)
-    var settled = landed.filter(function (b) { return b.isSleeping; });
+    var settled = landed.filter(function (b) {
+      return b.speed < 0.05 && Math.abs(b.angularSpeed) < 0.002;   // 거의 멈춘 블록
+    });
     if (settled.length) {
       var top = Math.min.apply(null, settled.map(function (b) { return b.bounds.min.y; }));
       while (top - camTarget < H * CAM_EDGE) {
@@ -650,11 +654,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
     camDisplay += (camTarget - camDisplay) * CAM_EASE;
     // 떨어질 블록은 화면 맨 윗줄 근처에 떠 있는다
     if (active) {
-      var want = camDisplay + SPAWN_TOP;
-      Body.setPosition(active.body, {
-        x: active.body.position.x,
-        y: active.body.position.y + (want - active.body.bounds.min.y)
-      });
+      Body.setPosition(active.body, { x: active.body.position.x, y: camDisplay + HOVER_Y });
     }
   }
 
@@ -883,7 +883,7 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
       Body: Body, landed: function () { return landed; }, engine: engine,
       state: function () {
         return { phase: phase, height: currentHeight(), best: best, landed: landed.length,
-          activeX: active ? active.body.position.x : null, activeDeg: active ? active.deg : null,
+          activeX: active ? active.body.position.x : null, activeY: active ? active.body.position.y : null, activeDeg: active ? active.deg : null,
           mode: mode, turn: turn, winner: winner, dropCount: dropCount,
           camTarget: Math.round(camTarget), camDisplay: Math.round(camDisplay),
           merged: landed.filter(function (b) { return b.cgDef === MERGED_DEF; }).length };

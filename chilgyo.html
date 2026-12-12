@@ -145,6 +145,17 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   floor.cgFloor = true;
   Composite.add(world, floor);
 
+  // Matter는 두 물체 마찰 중 작은 값(조각 0.5)을 쓰므로, 책상과 닿은 접촉만 마찰을 따로 크게 한다
+  var FLOOR_FRICTION = 1.5, FLOOR_FRICTION_STATIC = 10;
+  var basePairUpdate = M.Pair.update;
+  M.Pair.update = function (pair) {
+    basePairUpdate.apply(this, arguments);
+    if (pair.bodyA.cgFloor || pair.bodyB.cgFloor) {
+      pair.friction = FLOOR_FRICTION;
+      pair.frictionStatic = FLOOR_FRICTION_STATIC;
+    }
+  };
+
   function physOpts() {
     return { friction: 0.5, frictionStatic: 0.7, restitution: 0, density: BASE_DENSITY, frictionAir: 0.002, slop: 0.02, sleepThreshold: 1e9 };
   }
@@ -469,16 +480,39 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
 
   // ---- 바닥 / 밀림 ----
   // 바닥에 닿은 블록은 좌우로 미끄러지지 않는다 (중력으로 내려앉는 것은 그대로)
-  function floorStick() {
+  function floorPieces() {
+    var list = [];
     engine.pairs.list.forEach(function (p) {
       if (!p.isActive) return;
       var a = p.bodyA, c = p.bodyB;
       var piece = null;
       if (a.cgFloor && !c.cgWall) piece = c;
       else if (c.cgFloor && !a.cgWall) piece = a;
-      if (!piece || landed.indexOf(piece) === -1) return;
-      if (Math.abs(piece.angularVelocity) > 0.02) return;   // 넘어가는 중이면 막지 않는다
+      if (!piece || landed.indexOf(piece) === -1 || list.indexOf(piece) !== -1) return;
+      list.push(piece);
+    });
+    return list;
+  }
+  // 물리 계산 전: 바닥 조각의 좌우 속도를 없애고 자리를 기억한다
+  function floorStick() {
+    var pinned = [];
+    floorPieces().forEach(function (piece) {
+      var spin = Math.abs(piece.angularVelocity);
+      if (spin > 0.02) return;                                // 넘어가는 중이면 막지 않는다
       Body.setVelocity(piece, { x: 0, y: piece.velocity.y });
+      if (spin < 0.005) pinned.push({ body: piece, x: piece.position.x });   // 거의 멈춘 조각은 자리 고정
+    });
+    return pinned;
+  }
+  // 물리 계산 뒤: 위 블록에 밀려 옆으로 움직였으면 원래 자리로 되돌린다
+  function floorPin(pinned) {
+    if (!pinned.length) return;
+    var still = floorPieces();
+    pinned.forEach(function (q) {
+      var b = q.body;
+      if (still.indexOf(b) === -1 || Math.abs(b.angularVelocity) > 0.005) return;
+      Body.setPosition(b, { x: q.x, y: b.position.y });
+      Body.setVelocity(b, { x: 0, y: b.velocity.y });
     });
   }
 
@@ -608,9 +642,10 @@ body{background:#fbf7ee;color:#2b2b2b;min-height:100vh}
   }
 
   function update(stepMs) {
-    floorStick();
+    var pinned = floorStick();
     applyLoadPush();
     Engine.update(engine, stepMs);
+    floorPin(pinned);
     if (phase !== 'run') return;
 
     // 화면을 누르고 있는 동안 떨어질 블록이 5도씩 시계방향으로 돈다
